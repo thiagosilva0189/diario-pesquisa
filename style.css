@@ -21,6 +21,10 @@
            indicador de etapas) dentro do visual do app; fila de bancada, ritmo,
            pranchas, manuscritos, matriz molecular, relatório de progresso
            (com versão para PDF), linha do tempo e menu ⋮ com rolagem (fim do arquivo).
+   [v2.7]  Barra do título que cabe no celular, todas as barras de progresso no estilo
+           "Andamento por gênero", tabelas que cabem, "Apenas dados", 5 prioridades,
+           seções por espécie, figura do grupo de estudo, interface compacta, fila com
+           fixar no topo e tela Planilhas (fim do arquivo).
    --------------------------------------------------------------------- */
 
 /* ---------- 1. Paleta (modo claro) ---------- */
@@ -264,7 +268,7 @@ li label{display:flex;gap:10px;align-items:center;padding:6px 0;flex:1;min-width
 .r:has(>[data-a="tdel"]),.r:has(>[data-a="dh"]){min-height:44px;border-bottom:1px dashed var(--line);padding-left:4px}
 /* [v2.0] aviso de lista vazia com besouro */
 .empty{color:var(--mut);padding:26px 20px 22px;text-align:center;font-size:15px}
-.empty::before{content:"";display:block;width:60px;height:60px;margin:0 auto 12px;background:var(--mut);opacity:.5;-webkit-mask:var(--i-beetle) center/contain no-repeat;mask:var(--i-beetle) center/contain no-repeat}
+.empty::before{content:"";display:block;width:60px;height:60px;margin:0 auto 12px;background:var(--mut);opacity:.5;-webkit-mask:var(--i-fig,var(--i-beetle)) center/contain no-repeat;mask:var(--i-fig,var(--i-beetle)) center/contain no-repeat}   /* [v2.7] --i-fig = figura do grupo de estudo */
 
 /* tabela de peças dissecadas */
 /* [v1.2] tabela de peças com colunas D L I F · visual v2.0 */
@@ -825,3 +829,123 @@ button.chip[data-a="mxka"] b{font:600 10.5px/1.5 var(--mono);background:var(--ac
  .card,.kp>div,.gb2{break-inside:avoid}
  .stl{break-after:avoid}
 }
+
+/* =====================================================================
+   [v2.7] Ajustes de uso: barra superior que cabe no celular, barras de
+          progresso no estilo "Andamento por gênero", tabelas que cabem,
+          "Adicionar do modelo" retrátil, situação "Apenas dados", 5
+          prioridades, seções por espécie, figura do grupo de estudo,
+          fila com fixar no topo, interface compacta e tela Planilhas
+   ===================================================================== */
+/* barra superior: o nome do app cabe em telas estreitas */
+#bar h1{font-size:clamp(17px,5.1vw,21px)}
+@media (max-width:420px){
+ #bar{padding-left:4px;padding-right:2px;min-height:58px}
+ #logo{width:34px;height:34px;margin-left:4px;border-radius:11px}
+ #logo svg{width:23px;height:23px}
+ #bk,#mn,#sy{width:40px;height:40px}
+ #app{padding-left:12px;padding-right:12px}
+}
+/* logo desenhado em traço quando a figura não é o besouro */
+#logo svg.ln,.fgl svg.ln{fill:none;stroke:currentColor;stroke-width:1.8}
+/* barras de progresso: todas no estilo do "Andamento por gênero" (barra lisa + % à direita) */
+.pgb{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.pgb .mb{flex:1;margin:0}
+.pgb>small{flex:none;min-width:34px;text-align:right;font:12px var(--mono);color:var(--mut)}
+.pgc{display:block;font:11.5px/1.3 var(--mono);color:var(--mut)}
+.fam .gen[data-a="og"] .mb{background:var(--line2)}
+.mxb .pgb{margin-top:0}
+.mxm i{background:var(--acc)}
+/* tabelas de peças, estruturas, tipos e marcadores: o nome quebra linha e as caixinhas sempre cabem */
+:root{--tcw:38px;--tcx:36px}
+@media (max-width:420px){:root{--tcw:33px;--tcx:30px}.pg{padding-left:10px;padding-right:2px;font-size:14.5px}.spb{padding:4px 10px 14px}.acc-b{padding:6px 8px 10px}}
+@media (max-width:420px){.acc-h b{max-width:58%}.acc-h small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}   /* resumo da seção em até 2 linhas */
+.pg>span:first-child,.pg .tyl{min-width:0;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;line-height:1.25;padding-right:4px}
+.pg .ic{width:var(--tcx);height:var(--tcx)}
+.lnk.rd{color:var(--red)}
+/* "Adicionar do modelo" numa aba retrátil (fica aberta enquanto você acrescenta) */
+.tpd{margin:8px 0 6px;border:1px dashed var(--line2);border-radius:12px;padding:0 12px;background:var(--card)}
+.tpd-h{width:100%;display:flex;align-items:center;gap:6px;border:0;background:none;padding:10px 0;font:600 14.5px/1.3 var(--sans);color:var(--acc);text-align:left;cursor:pointer}
+.tpd-h small{font:12px var(--mono);color:var(--mut)}
+.tpd-h::after{content:"";margin-left:auto;width:18px;height:18px;background:var(--i-chev) center/18px no-repeat;transition:transform .2s}
+.tpd.open .tpd-h::after{transform:rotate(180deg)}
+.tpd.open{padding-bottom:8px}
+/* situação "Apenas dados" (lista taxonômica): bandeja tracejada, sem prioridade nem progresso */
+.chip.dad{background:transparent;border:1px dashed var(--line2);color:var(--mut)}
+.fam .gen[data-a="og"].dad{border-left-style:dashed;border-left-color:var(--line2);background:transparent}
+.fam .gen[data-a="og"].dad b{font-weight:500}
+/* acesso ao material da espécie */
+.chip.acs{background:var(--grayb);color:var(--gray)}
+/* resumo das espécies no gênero aberto (tipo de estudo e situação) */
+.tps{margin:10px 0 2px}
+.tps>small{display:block;font-size:11px;font-weight:700;color:var(--ambt);text-transform:uppercase;letter-spacing:.08em}
+/* manuscrito associado ao gênero ou à espécie (abre o manuscrito) */
+button.chip.ms{border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-size:12px;font-weight:600;padding:3px 9px;margin:5px 6px 0 0;border-radius:7px;cursor:pointer}
+/* formulários: pílulas de escolha (prioridade), grupos de caixinhas e notas */
+.sheet .flb{display:block;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--mut);margin-bottom:12px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sheet .pick>*{margin-top:0}
+.pick button{border:1px solid var(--line2);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--mut)}
+.pick button.on{box-shadow:0 0 0 2px var(--ink);color:var(--ink)}
+.pick button.red{background:var(--redb);color:var(--red);border-color:transparent}
+.pick button.orange{background:var(--orangeb);color:var(--orange);border-color:transparent}
+.pick button.yellow{background:var(--yellowb);color:var(--yellow);border-color:transparent}
+.pick button.green{background:var(--greenb);color:var(--green);border-color:transparent}
+.pick button.gray{background:var(--grayb);color:var(--gray);border-color:transparent}
+.ckg{border:1px solid var(--line);border-radius:14px;padding:10px 12px 2px;margin:4px 0 12px;background:var(--card)}
+.ckg>small{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:8px}
+.ckg>p{font-size:12.5px;color:var(--mut);margin:2px 0 10px}
+.sheet label.ck.ind{padding-left:24px}
+.sheet label.ck.ind>*{font-weight:400}
+.ckg:has(.ind) label.ck:not(.ind)>span{font-weight:650}
+.sheet .fnote{font-size:13px;line-height:1.4;color:var(--mut);background:var(--card2);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.sheet .fnote b{color:var(--ink)}
+.sheet .fnote:has(.ckq){background:none;padding:0}
+.ckq{width:100%}
+/* fila de bancada: fixar no topo e desempate */
+.fl-h>span{flex:1;min-width:0}
+.pin{flex:none;border:0;background:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--line2);padding:0;cursor:pointer}
+.pin svg{width:19px;height:19px}
+.pin.on{color:var(--ambt);background:var(--ambb)}
+.flt{gap:8px;align-items:flex-end}
+.flt .kl{flex:1;min-width:0}
+.rtx{display:block;margin-top:2px;font-size:12.5px;color:var(--mut)}
+/* figura do grupo de estudo (Configurações › Aparência) */
+.fgp{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:9px 12px;border-radius:14px;background:linear-gradient(180deg,var(--top1),var(--top2));color:var(--ontop)}
+.fgl{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(150deg,#ecc06a,#b5791d);color:#2a1a05;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 6px rgba(0,0,0,.3)}
+.fgl svg{width:23px;height:23px}
+.fgp b{font:600 18px/1.2 var(--serif)}
+.fgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 12px}
+.fgg button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--card);font-size:11.5px;line-height:1.2;color:var(--ink);text-align:center;cursor:pointer}
+.fgg button svg{width:30px;height:30px;color:var(--acc)}
+.fgg button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--accb);background:var(--accb);font-weight:600}
+/* ícone da família sem ordem da lista (figura não-inseto) */
+.ordic.ara,.ordic.pei,.ordic.ave,.ordic.pla,.ordic.gen{background:var(--accb);color:var(--acc)}
+/* listas de itens (Hoje, Próximos prazos, ‼...): o texto aparece inteiro, em quantas linhas precisar */
+.hj .g1{white-space:normal;line-height:1.3}
+/* Planilhas: prévia da importação */
+.plm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}
+.plm .kl{margin-bottom:8px;min-width:0}
+.plm .kl>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
+.plm select{margin-top:4px;width:100%;font-size:14px;padding-top:8px;padding-bottom:8px}
+.plsum{display:flex;flex-wrap:wrap;margin:4px 0 10px}
+.plt{padding:2px 12px}
+.plr{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px dashed var(--line)}
+.plr:first-child{border-top:0}
+.plr>.chip{flex:none;margin:1px 0 0;min-width:72px;text-align:center}
+.plr .g1{flex:1;min-width:0;font-size:14.5px;line-height:1.3;overflow-wrap:break-word}
+.plr .g1 small{display:block;color:var(--mut);font-size:12px}
+.plr>small{flex:none;font:11px var(--mono);color:var(--mut);padding-top:3px}
+details.pls{margin:10px 0 0}
+details.pls textarea{min-height:120px;margin-top:8px;font:13px/1.4 var(--mono)}
+button[disabled]{opacity:.5;pointer-events:none}
+/* interface compacta (Configurações › Aparência) */
+:root[data-ui="c"] body{font-size:15px}
+:root[data-ui="c"] #app{padding-top:12px}
+:root[data-ui="c"] .card{margin-bottom:10px;border-radius:16px}
+:root[data-ui="c"] .fh{min-height:54px;padding:10px 12px}
+:root[data-ui="c"] .grp{margin:18px 2px 8px}
+:root[data-ui="c"] h2{font-size:23px}
+:root[data-ui="c"] .fam .gen[data-a="og"]{padding:9px 12px 8px;margin:0 8px 8px}
+:root[data-ui="c"] .pri,:root[data-ui="c"] .sec,:root[data-ui="c"] .dng{min-height:38px;font-size:14px}
+:root[data-ui="c"] .chip{font-size:11.5px;padding:3px 8px}

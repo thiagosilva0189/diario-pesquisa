@@ -133,8 +133,8 @@ function baixar(nome,txt,tipo){const u=URL.createObjectURL(new Blob([txt],{type:
 function vK(){
  const k=V.kf,G={};S.ag.forEach(e=>{if(e.gk)G[e.gc||"?"]=(G[e.gc||"?"]||0)+1});
  let h=`<div class="grp">Conta Google</div><div class="card kbox">`;
- if(!SY.on)h+=`<p>Entre com sua conta Google para <b>sincronizar</b> os dados entre o celular e o computador e para <b>ligar</b> a Agenda do app ao Google Agenda.</p><p class="note">Os dados ficam numa pasta escondida do seu Google Drive, que só este app acessa. Entre com a mesma conta em todos os aparelhos. Na primeira vez o Google avisa que o app não foi verificado: toque em Avançado › Acessar Diário de Pesquisa.</p><button class="pri kfile" data-a="gcon">Entrar com Google</button>`;
- else h+=`<p><b>${esc(SY.email||"Conta Google conectada")}</b><br><small>${GBUSY?"Sincronizando...":"Última sincronização: "+quando(SY.at)}${GERR?" · problema: "+esc(GERR):""}</small></p>${tokOk()?"":`<p class="note">O acesso do Google vence depois de cerca de 1 hora. Toque em Sincronizar agora (ou na faixa do alto) para renovar.</p>`}<div class="tools"><button class="pri" data-a="sync">Sincronizar agora</button><button class="sec" data-a="gdes">Desconectar</button></div><p class="note">Enquanto o acesso vale, cada mudança vai sozinha para o Drive e para o Google Agenda em poucos segundos; ao abrir o app, ele traz o que mudou no outro aparelho.</p>`;
+ if(!SY.on)h+=`<p>Conecte sua conta Google para usar o app em mais de um aparelho (celular e computador com os mesmos dados) e, se quiser, mandar os prazos para o Google Agenda.</p><p class="note">Os dados vão para uma pasta escondida do seu Google Drive, que só este app consegue ler; ninguém mais tem acesso e ela não aparece no Drive. Entre com a mesma conta em todos os aparelhos. Na primeira vez o Google avisa que o app “não foi verificado” (é um app pessoal, sem cadastro na loja): toque em Avançado › Acessar Diário de Pesquisa.</p><button class="pri kfile" data-a="gcon">Entrar com Google</button>`;
+ else h+=`<p><b>${esc(SY.email||"Conta Google conectada")}</b><br><small>${GBUSY?"Sincronizando...":"Última sincronização: "+quando(SY.at)}${GERR?" · problema: "+esc(GERR):""}</small></p>${tokOk()?"":`<p class="note">Por segurança, o Google libera o acesso por cerca de 1 hora de cada vez. Para continuar sincronizando, toque em Sincronizar agora (ou na faixa do alto).</p>`}<div class="tools"><button class="pri" data-a="sync">Sincronizar agora</button><button class="sec" data-a="gdes">Desconectar</button></div><p class="note">Enquanto o acesso vale, cada mudança vai sozinha para o Drive (e para o Google Agenda) em poucos segundos. Ao abrir o app no outro aparelho, ele traz o que mudou. Sem internet, tudo continua funcionando e é enviado depois.</p>`;
  h+=`</div>`;
  if(SY.on&&SY.cal){
   h+=`<div class="grp">Google Agenda</div><div class="card kbox"><label class="kck"><input type="checkbox" data-a="gpush"${S.gg.push?" checked":""}><span>Enviar para o Google os prazos, as atividades com data, as preparações e as contagens, numa agenda própria chamada “${CALN}”. O que você muda, conclui ou apaga aqui é atualizado lá.</span></label><p class="kl">Trazer para o calendário do app os eventos destas agendas:</p>`
@@ -205,9 +205,13 @@ async function dUp(id){   // envia os dados (cria o arquivo na primeira vez)
  return gF(`/upload/drive/v3/files${id?"/"+id:""}?uploadType=multipart&fields=id`,{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+B},body});
 }
 // quando os dois lados mudaram, a versão que não ficou é guardada aqui (aparece em Backup)
+// [v2.7] mostra a idade, pode ser descartada e se apaga sozinha depois de 30 dias
+const OUTD=30;
 function guardaOutra(o,de){try{localStorage.setItem("diario-outra",JSON.stringify({t:Date.now(),de,data:o}))}catch(e){}}
-const outraV=()=>{try{return JSON.parse(localStorage.getItem("diario-outra"))}catch(e){return null}};
-function outraH(){const O=outraV();return O&&O.data?`<div class="grp">Versão guardada na sincronização</div><p class="note">Quando havia mudanças dos dois lados, o app ficou com uma versão e guardou a outra aqui (${esc(O.de)}, ${quando(O.t)}).</p><div class="tools"><button class="sec" data-a="outra">Restaurar a versão guardada</button></div>`:""}
+const outraV=()=>{try{const O=JSON.parse(localStorage.getItem("diario-outra"));if(O&&O.t&&Date.now()-O.t>OUTD*864e5){localStorage.removeItem("diario-outra");return null}return O}catch(e){return null}};
+const outraId=O=>{const n=Math.floor((Date.now()-O.t)/864e5);return n<1?"guardada hoje":n===1?"guardada ontem":"guardada há "+n+" dias"};
+function outraH(){const O=outraV();if(!O||!O.data)return"";const r=Math.max(1,OUTD-Math.floor((Date.now()-O.t)/864e5));
+ return`<div class="grp">Versão guardada na sincronização</div><div class="card kbox"><p style="margin-top:0"><b>${outraId(O)}</b> <small>(${esc(O.de)}, ${quando(O.t)})</small></p><p class="note">Quando os dois aparelhos mudam os dados antes de sincronizar, o app fica com a versão mais recente e guarda a outra aqui, por segurança. Se algo sumiu depois da sincronização, restaure. Se está tudo certo, descarte: ela também se apaga sozinha em ${pl(r,"dia","dias")}.</p><div class="tools"><button class="sec" data-a="outra">Restaurar</button><button class="dng" data-a="outd">Descartar</button></div></div>`}
 // compara este aparelho com o Drive: manda, traz ou (1ª vez com dados dos dois lados) pergunta
 async function driveSync(){
  const f=await dFind(),lt=S.t||0;
@@ -356,6 +360,8 @@ Object.assign(A,{
  gpush(el){S.gg.push=el.checked?1:0;save()},
  gsrc(el){const id=el.dataset.i;S.gg.src=S.gg.src.filter(x=>x!==id).concat(el.checked?[id]:[]);save()},
  sypick(el){SY.pick=el.dataset.i;closeM();syncNow(1)},
+ // [v2.7] descartar a versão guardada
+ outd(){conf("Descartar a versão guardada na sincronização? Os dados em uso não mudam.","Descartar",()=>{try{localStorage.removeItem("diario-outra")}catch(e){}closeM();render();toast("Versão guardada descartada")})},
  outra(){conf("Trocar os dados atuais pela versão guardada? Os atuais ficam guardados no lugar dela.","Restaurar",()=>{const O=outraV();if(!O||!O.data)return closeM();rm("Versão guardada restaurada",()=>{guardaOutra(S,"a que estava em uso antes de restaurar");S=O.data})})},
  // [v2.2] Google Agenda
  gcal(el){const i=AGL[+el.dataset.i];if(i)window.open(gUrl(i),"_blank")},

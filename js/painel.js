@@ -5,7 +5,7 @@
 // Ordem dos arquivos e histórico de versões: js/versao.js
 // =====================================================================
 
-// [v2.1] linha de prazo: "em 12 dias · 5 folgas" (ou "atrasado 3 dias")
+// [v2.1] linha de prazo: "em 12 dias · 5 folgas" (ou "atrasado 3 dias") · [v2.7] folgas só com a opção ligada (Configurações › Calendário)
 const dlH=(d,dn)=>{if(!d||dn)return"";const fg=folgas(d);return`<div class="dl${d<today()?" late":""}">${rel(d)}${fg!=null?" · "+pl(fg,"folga","folgas"):""}</div>`};
 // [v1.0] cartão de atividade no Painel · [v1.5] prioridade e prazo · [v1.8] itens da Agenda · [v2.1] linha de prazo e folgas
 const item=x=>`<div class="card gen" style="border-top:0" data-a="${x.ag?"eag":x.u?"ou":"og"}" data-i="${x.ag?x.ag.id:x.u||x.f.id+"|"+x.g.id+"|"+(x.s?x.s.id:"")}"><b>${x.t.xi?'<span class="xib">‼</span> ':""}${esc(x.t.t)}</b><div><span class="chip">${esc(x.t.c)}</span>${x.t.p?`<span class="chip ${pc(x.t.p)}">Prioridade ${esc(x.t.p.toLowerCase())}</span>`:""}${x.t.d?`<span class="chip ${x.t.d<today()?"red":"blue"}">📅 ${fmt(x.t.d)}</span>`:""}</div>${dlH(x.t.d,x.t.s===STAT[2])}<small>${where(x)}</small></div>`;
@@ -19,15 +19,15 @@ const PT=[["x","Em execução"],["p","Prazos"],["g","Potenciais"]];
 function vDash(){
  const T=allT(),G=[];S.f.forEach(f=>f.g.forEach(g=>G.push({f,g})));
  const rp=e=>e.rp&&e.rp.f,ag=S.ag.filter(e=>e.pn).map(e=>({ag:e,t:{t:e.t,c:"Agenda",d:rp(e)?nextOcc(e):e.d,s:rp(e)?STAT[0]:e.s,p:e.p,xi:e.xi}})),prep=[];   // [v2.4] repetição: próxima data
- G.forEach(x=>x.g.spp.forEach(s=>{if(s.d&&prepPend(s))prep.push({f:x.f,g:x.g,s,t:{t:prepName(s),c:s.tp===ME?ME:"Dissecção",d:s.d,s:STAT[0]}})}));   // [v2.3] nome conforme o tipo de estudo
+ G.forEach(x=>x.g.spp.forEach(s=>{if(s.d&&prepPend(s)&&spStt(x.g,s)!==DAD)prep.push({f:x.f,g:x.g,s,t:{t:prepName(s),c:s.tp===ME?ME:"Dissecção",d:s.d,s:STAT[0]}})}));   // [v2.3] nome conforme o tipo de estudo
  const L={
   x:T.concat(ag).filter(x=>x.t.s===STAT[1]),
   p:T.concat(prep,ag).filter(x=>x.t.d&&x.t.s!==STAT[2]).sort((a,b)=>a.t.d.localeCompare(b.t.d)),
-  g:G.filter(x=>x.g.st==="Potencial").sort((a,b)=>PRIO.indexOf(a.g.p)-PRIO.indexOf(b.g.p))
+  g:G.filter(x=>x.g.st==="Potencial").sort((a,b)=>pIdx(a.g.p)-pIdx(b.g.p))
  };
- const pg=x=>`<div class="card gen" style="border-top:0" data-a="og" data-i="${x.f.id}|${x.g.id}"><b>${gl(x.g)}</b> <small>${esc(x.f.n)}</small><div><span class="chip ${pc(x.g.p)}">Prioridade ${esc(x.g.p.toLowerCase())}</span></div></div>`;
+ const pg=x=>`<div class="card gen" style="border-top:0" data-a="og" data-i="${x.f.id}|${x.g.id}"><b>${gl(x.g)}</b> <small>${esc(x.f.n)}</small><div>${x.g.p?`<span class="chip ${pc(x.g.p)}">Prioridade ${esc(x.g.p.toLowerCase())}</span>`:""}</div></div>`;
  const k=PT.some(a=>a[0]===V.pt)?V.pt:"x",vazio={x:"Nada em execução.",p:"Nenhum prazo definido.",g:"Nenhum gênero potencial."};
- return xiH()+(S.cfg.hoje?hojeH():"")+(S.cfg.fila?filaH():"")+(S.cfg.rit?ritH():"")+(S.cfg.prod?prodH():"")+(S.cfg.nvt?nvtH():"")+`<div class="grp">Gêneros e atividades</div><div>${GST.map(s=>`<span class="chip ${gc(s)}">${s}: ${G.filter(x=>x.g.st===s).length}</span>`).join("")}</div><div class="seg">${PT.map(([i,l])=>`<button class="${i===k?"on":""}" data-a="ptab" data-i="${i}">${l} (${L[i].length})</button>`).join("")}</div>`
+ return xiH()+(S.cfg.hoje?hojeH():"")+(S.cfg.fila?filaH():"")+(S.cfg.rit?ritH():"")+(S.cfg.prod?prodH():"")+(S.cfg.nvt?nvtH():"")+`<div class="grp">Gêneros e atividades</div><div>${GST.filter(s=>s!==DAD||G.some(x=>x.g.st===s)).map(s=>`<span class="chip ${gc(s)}">${s}: ${G.filter(x=>x.g.st===s).length}</span>`).join("")}</div><div class="seg">${PT.map(([i,l])=>`<button class="${i===k?"on":""}" data-a="ptab" data-i="${i}">${l} (${L[i].length})</button>`).join("")}</div>`
  +(L[k].map(k==="g"?pg:item).join("")||`<div class="empty">${vazio[k]}</div>`);
 }
 // [v2.1] cartão "Hoje" no topo do Painel: escala, feriado, atrasados e próximos 7 dias
@@ -56,9 +56,10 @@ function xiH(){const td=today(),L=[];
  return XIL.length?`<div class="card xic"><div class="xic-h">‼ Extremamente importantes</div>${XIL.map((i,n)=>`<div class="hj${i.d&&i.d<td?" late":""}" data-a="xii" data-i="${n}"><span class="g1">${esc(i.t)}</span><small>${i.d?rel(i.d)+" · "+fmt(i.d):"sem data"}</small></div>`).join("")}</div>`:""}
 // [v2.1] números de produção (peças, habitus, espécies prontas e atividades) · [v2.4] sem as etapas "não será realizada"; marcadores
 // [v2.5] % de células codificadas de cada matriz (até 4; tocar abre a matriz)
+// [v2.7] "Peças em lâmina"; espécies "Apenas dados" não contam na preparação completa
 function prodH(){
- const c={d:0,l:0,i:0,f:0},N={d:0,l:0,i:0,f:0},PL=["Peças dissecadas","Em lâmina","Ilustradas","Fotografadas"];let hb=0,hn=0,sp=0,sok=0,ma=0,mt=0;
- S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(s.parts.length||s.hab.length||s.me.length){sp++;if(!prepPend(s))sok++}
+ const c={d:0,l:0,i:0,f:0},N={d:0,l:0,i:0,f:0},PL=["Peças dissecadas","Peças em lâmina","Peças ilustradas","Peças fotografadas"];let hb=0,hn=0,sp=0,sok=0,ma=0,mt=0;
+ S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)!==DAD&&(s.parts.length||s.hab.length||s.me.length)){sp++;if(!prepPend(s))sok++}
   s.parts.forEach(p=>STEPS.forEach(x=>{const v=p[x[0]];if(!isNA(v)){N[x[0]]++;if(isD(v))c[x[0]]++}}));
   s.hab.forEach(h=>{if(!isNA(h.x)){hn++;if(isD(h.x))hb++}});
   s.mol.ms.forEach(m=>{if(!isNA(m.l)){mt++;if(isD(m.l))ma++}})})));

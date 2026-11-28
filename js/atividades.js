@@ -21,11 +21,12 @@ const where=x=>x.ag?"Atividade da agenda":x.u?(x.u==="*"?"Atividades gerais":(x.
 // [v1.2] nível de quem tem a atividade (espécie, gênero) e categorias permitidas · [v1.3] nível família/geral
 const lvOf=o=>o.parts?"s":o.spp?"g":"f";
 const catsFor=o=>{const l=lvOf(o||own());return l==="f"?CATS:CATS.filter(c=>!(l==="s"?ONLY_G:ONLY_S).includes(c))};
+// [v2.7] numa aba retrátil "+ Adicionar do modelo" (fica aberta enquanto você vai acrescentando)
 function qadd(o){ // atividades do modelo que ainda não estão em o (1 clique)
  if(!S.cfg.sug)return"";   // [v2.4] sugestões desligadas nas Configurações
- const lv=lvOf(o),have=o.tasks.map(t=>t.t);
+ const lv=lvOf(o),have=o.tasks.map(t=>t.t),id=o.id||"ge",op=!!(V.tpo&&V.tpo[id]);
  const c=S.tpl.tk.filter(k=>k.lv.includes(lv)&&!have.includes(k.t));
- return c.length?`<div class="grp">Adicionar do modelo (1 clique)</div><div>${c.map(k=>chip("tq",S.tpl.tk.indexOf(k),k.t)).join("")}</div>`:"";
+ return c.length?`<div class="tpd${op?" open":""}"><button class="tpd-h" data-a="tpo" data-i="${id}">+ Adicionar do modelo <small>${pl(c.length,"sugestão","sugestões")}</small></button>${op?`<div class="tpd-b">${c.map(k=>chip("tq",S.tpl.tk.indexOf(k),k.t)).join("")}</div>`:""}</div>`:"";
 }
 // [v1.0] atividades agrupadas por situação · [v1.2] + modelos de 1 clique
 function tasksH(o){
@@ -56,6 +57,8 @@ Object.assign(A,{
  es(el){const[a,b]=el.dataset.i.split("|"),t=own().tasks.find(x=>x.id===a),i=t.b.findIndex(s=>s.id===b),x=t.b[i];form("Editar subitem",[{k:"t",l:"Nome"},{k:"p",l:"Posição na lista",t:"sel",o:t.b.map((_,j)=>String(j+1))}],{t:x.t,p:String(i+1)},v=>{if(!v.t)return;x.t=v.t;t.b.splice(i,1);t.b.splice(Math.max(0,Math.min(+v.p-1,t.b.length)),0,x);done()},()=>rm("Subitem excluído",()=>{t.b.splice(i,1)}))},
  // [v1.2] atividade do modelo em 1 clique
  tq(el){const k=S.tpl.tk[+el.dataset.i];own().tasks.push(mk(k.t,k.c,STAT[0],"","",k.b));save();render()},
+ // [v2.7] abrir/fechar a aba "+ Adicionar do modelo"
+ tpo(el){V.tpo=V.tpo||{};const i=el.dataset.i;V.tpo[i]=!V.tpo[i];render()},
  // [v1.0] atividades: criar, editar, alternar situação (○ ◐ ●), marcar e excluir subatividade
  // [v1.3] seções/subitens já no formulário · [v1.5] prioridade e prazo · [v2.1] datas de conclusão (para o Relatório)
  addTask(){const g=own();form("Nova atividade",tForm(0,1),{c:catsFor()[0],s:STAT[0],av:String(S.cfg.xi)},v=>{if(!v.t)return;const t=mk(v.t,v.c,v.s,v.d,v.nt,sp(v.b),PRIO.includes(v.p)?v.p:"");t.xi=v.xi?1:0;t.av=Math.max(0,+v.av||0)||S.cfg.xi;if(t.s===STAT[2])t.dc=today();g.tasks.push(t);done()})},

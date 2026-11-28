@@ -10,20 +10,32 @@
 const closeMenu=()=>{$("#menu").hidden=true;$("#scrim").hidden=true;syncHist()};
 // ----- abas, deslize e animação -----
 // [v2.0?] troca de aba com animação para o lado certo · lista de telas: r e o [v2.1], k [v2.2]
-const TABS=["g","p","a","c","f","i","w","x","e","t","r","o","k","m","b","z","s"];   // [v2.4] z = Configurações · [v2.5] e = Empréstimos, x = Matrizes
-// [v2.6] f = Fila de bancada, i = Pranchas, w = Manuscritos, t = Linha do tempo
+const TABS=["g","p","a","c","f","i","w","x","e","l","t","r","o","k","m","b","z","s"];   // [v2.4] z = Configurações · [v2.5] e = Empréstimos, x = Matrizes
+// [v2.6] f = Fila de bancada, i = Pranchas, w = Manuscritos, t = Linha do tempo · [v2.7] l = Planilhas
+const SUBT="mbsrokzexfiwtl";   // telas do menu ⋮ (têm a seta de voltar)
 let dir=0;
 function go(t){dir=Math.sign(TABS.indexOf(t)-TABS.indexOf(V.tab));V.tab=t;V.g=null;V.s=null;V.u=null;V.ret=null;V.hs=[];render();$("#app").scrollTop=0}
 // títulos das telas: Backup b [v1.1] · Modelos m [v1.2] · Contagem c [v1.4] · Agenda a [v1.8] · Sobre s [v1.10] · Relatório r e Organizar o [v2.1] · Google Agenda k [v2.2]
-const TTL={m:"Modelos",b:"Backup",s:"Sobre o app",a:"Agenda",c:"Contagens regressivas",r:"Relatório",o:"Organizar",k:"Google",z:"Configurações",e:"Empréstimos",x:"Matrizes de caracteres",f:"Fila de bancada",i:"Pranchas",w:"Manuscritos",t:"Linha do tempo"};   // [v2.3] k = conta Google · [v2.5] e, x · [v2.6] f, i, w, t
+const TTL={p:"Painel",m:"Modelos",b:"Backup",s:"Sobre o app",a:"Agenda",c:"Contagens regressivas",r:"Relatório",o:"Organizar",k:"Google",z:"Configurações",e:"Empréstimos",x:"Matrizes de caracteres",f:"Fila de bancada",i:"Pranchas",w:"Manuscritos",t:"Linha do tempo",l:"Planilhas"};   // [v2.3] k = conta Google · [v2.5] e, x · [v2.6] f, i, w, t · [v2.7] Painel e Planilhas
+// [v2.7] APARÊNCIA: a figura do grupo de estudo troca o logo, o ícone da aba Grupos e a figura das telas vazias
+//        (Besouros = os desenhos originais); interface compacta. Vale também quando a sincronização traz a escolha.
+const LOGO0=$("#logo").innerHTML,TABG0=$('#tabs [data-i="g"] .ti').innerHTML;
+const figURL=k=>'url("data:image/svg+xml,'+encodeURIComponent(ICO[k].replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,"#000"))+'")';
+const figLogo=k=>k==="col"?LOGO0:ICO[k].replace("<svg ",'<svg class="ln" ');
+let LK="";
+function applyLook(){const k=figK(),u=S.cfg.ui==="c"?"c":"",r=document.documentElement;if(LK===k+u)return;LK=k+u;
+ $("#logo").innerHTML=figLogo(k);$('#tabs [data-i="g"] .ti').innerHTML=k==="col"?TABG0:ICO[k];
+ if(k==="col")r.style.removeProperty("--i-fig");else r.style.setProperty("--i-fig",figURL(k));
+ if(u)r.dataset.ui=u;else delete r.dataset.ui}
 // [v1.0] desenha a tela atual · [v2.0] título na barra, seta de voltar, botão + flutuante e animação de entrada
 function render(){
+ applyLook();   // [v2.7]
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.i===V.tab));
  const a=$("#app");
- a.innerHTML=V.tab==="g"?(V.u?vSup():V.g?vGen():vGroups()):V.tab==="p"?vDash():V.tab==="a"?vAg():V.tab==="c"?vCd():V.tab==="m"?vTpl():V.tab==="s"?vAbout():V.tab==="r"?vRep():V.tab==="o"?vOrg():V.tab==="k"?vK():V.tab==="z"?vCfg():V.tab==="e"?vEmp():V.tab==="x"?vMx():V.tab==="f"?vFila():V.tab==="i"?vPr():V.tab==="w"?vMs():V.tab==="t"?vTl():vBackup();   // [v2.5] Empréstimos e Matrizes · [v2.6] Fila, Pranchas, Manuscritos, Linha do tempo
+ a.innerHTML=V.tab==="g"?(V.u?vSup():V.g?vGen():vGroups()):V.tab==="p"?vDash():V.tab==="a"?vAg():V.tab==="c"?vCd():V.tab==="m"?vTpl():V.tab==="s"?vAbout():V.tab==="r"?vRep():V.tab==="o"?vOrg():V.tab==="k"?vK():V.tab==="z"?vCfg():V.tab==="e"?vEmp():V.tab==="x"?vMx():V.tab==="f"?vFila():V.tab==="i"?vPr():V.tab==="w"?vMs():V.tab==="t"?vTl():V.tab==="l"?vPla():vBackup();   // [v2.5] Empréstimos e Matrizes · [v2.6] Fila, Pranchas, Manuscritos, Linha do tempo · [v2.7] Planilhas
  if(V.tab==="g"&&!V.g&&!V.u)list();
  const sub=V.tab==="g"&&(V.g||V.u);                       // dentro de um gênero ou espécie?
- $("#bk").hidden=!(sub||"mbsrokzexfiwt".includes(V.tab));
+ $("#bk").hidden=!(sub||SUBT.includes(V.tab));
  $("#ttl").textContent=TTL[V.tab]||(V.u?(V.u==="*"?"Atividades gerais":fam(V.u.split("|")[0]).n):!sub?"Diário de Pesquisa":fam(V.f).n);
  const su=V.tab==="g"&&V.u&&V.u.includes("|")?supOwn():null;   // [v2.4] numa tela de subgrupo, o + cria gênero nele
  const fa=V.tab==="a"?"addAg":V.tab==="c"?"addCd":V.tab==="e"?"addEmp":V.tab==="x"?"addMx":V.tab==="i"?"addPr":V.tab==="w"?"addMs":V.tab==="t"?"addTl":V.tab==="g"?(V.u?(su&&su.r?"addGen":""):(V.g?"addSp":"addFam")):"";   // ação do botão flutuante +
@@ -35,7 +47,7 @@ function render(){
 
 // ===== AÇÕES DESTA PARTE (botões com data-a="...") =====
 Object.assign(A,{
- tab(el){const r={tab:V.tab,f:V.f,g:V.g,u:V.u},t=el.dataset.i;closeMenu();go(t);if("mbsrokzexfiwt".includes(t)&&r.tab!==t)V.ret=r},   // [v2.1] lembra de onde veio
+ tab(el){const r={tab:V.tab,f:V.f,g:V.g,u:V.u},t=el.dataset.i;closeMenu();go(t);if(SUBT.includes(t)&&r.tab!==t)V.ret=r},   // [v2.1] lembra de onde veio
  // [v1.0] voltar · [v2.0] seta de voltar na barra · [v2.1] volta para a tela de onde veio (V.ret) · menu ⋮
  back(){V.g=null;V.s=null;render()},
  navback(){if(V.tab!=="g"){const r=V.ret;if(r){go(r.tab);V.f=r.f;V.g=r.g;V.u=r.u;dir=-1;render()}else go("g");return}const p=V.hs.pop();if(p){V.u=p.u;V.f=p.f;V.g=p.g}else{V.u=null;V.g=null}dir=-1;render()},   // [v2.4] volta pelo caminho (gênero › subgrupo › família)

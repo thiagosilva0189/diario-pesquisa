@@ -27,10 +27,11 @@ function rgData(a,b){const inR=v=>isDate(v)&&v>=a&&v<=b,N={d:0,l:0,i:0,f:0,h:0,e
  S.ag.forEach(e=>{if(e.s===STAT[2]&&inR(e.dc))N.t++;(e.dd||[]).forEach(d=>{if(inR(d))N.t++})});
  return{N,M}}
 // situação atual: espécies prontas, atos (publicados), pranchas prontas, manuscritos submetidos e publicados
-function rgNow(){let sp=0,sok=0;S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(s.parts.length||s.hab.length||s.me.length){sp++;if(!prepPend(s))sok++}})));
+// [v2.7] espécies "Apenas dados" não contam
+function rgNow(){let sp=0,sok=0;S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)!==DAD&&(s.parts.length||s.hab.length||s.me.length)){sp++;if(!prepPend(s))sok++}})));
  const AT=atAll();return{sp,sok,at:AT.length,ap:AT.filter(x=>msPub(atMs(x))).length,pr:S.pr.length,prk:S.pr.filter(p=>prSt(p).cur<0).length,ms:S.ms.length,mss:S.ms.filter(m=>m.st>=1).length,msp:S.ms.filter(m=>m.st===4).length}}
 // gêneros com algo a fazer: [gênero, feitos, total]
-const rgGen=()=>{const R=[];S.f.forEach(f=>f.g.forEach(g=>{const[d,n]=units(g);if(n)R.push({f,g,d,n})}));return R};
+const rgGen=()=>{const R=[];S.f.forEach(f=>f.g.forEach(g=>{if(g.st===DAD)return;const[d,n]=units(g);if(n)R.push({f,g,d,n})}));return R};   // [v2.7] sem os "Apenas dados"
 // próximos prazos (até 6)
 const rgNext=()=>agItems().filter(i=>!i.dn&&i.k!=="r"&&i.d>=today()&&!(i.k==="a"&&i.x.gk)).sort((x,y)=>x.d.localeCompare(y.d)).slice(0,6);
 // meses do período (no máximo os últimos 12) com as etapas de bancada de cada um
@@ -42,9 +43,9 @@ function vProg(){const[a,b]=rgPer(),k=V.rg,{N,M}=rgData(a,b),Z=rgNow(),G=rgGen()
  let h=`<div class="seg noprint">${RGP.map(([i,l])=>`<button class="${k===i?"on":""}" data-a="rpp" data-i="${i}">${l}</button>`).join("")}</div>`;
  if(k==="d")h+=`<div class="rpd noprint"><label>Desde<input type="date" data-rg="a" value="${esc(a)}"></label></div>`;
  h+=`<div class="rgh"><h2 class="rph">Relatório de progresso</h2><small>${k==="t"?"Todo o período registrado":fmt(a)+" a "+fmt(b)} · gerado em ${fmt(today())}</small></div>`;
- h+=`<div class="stl">No período</div><div class="kp">${kp(N.d,"peças dissecadas")}${kp(N.l,"lâminas montadas")}${kp(N.i,"ilustrações")}${kp(N.f+N.h,"fotografias (peças, estruturas e habitus)")}${kp(N.t,"atividades concluídas")}${N.mk?kp(N.mk,"marcadores alinhados"):kp(N.e,"estruturas examinadas")}</div>`;
+ h+=`<div class="stl">No período</div><div class="kp">${kp(N.d,"peças dissecadas")}${kp(N.l,"peças montadas em lâmina")}${kp(N.i,"ilustrações")}${kp(N.f+N.h,"fotografias (peças, estruturas e habitus)")}${kp(N.t,"atividades concluídas")}${N.mk?kp(N.mk,"marcadores alinhados"):kp(N.e,"estruturas examinadas")}</div>`;
  h+=`<div class="stl">Situação atual</div><div class="kp">${kp(fr(Z.sok,Z.sp),"espécies com preparação completa")}${kp(Z.at,"atos nomenclaturais"+(Z.ap?" · "+Z.ap+" publicados":""),Z.ap?"ok":"")}${Z.pr?kp(fr(Z.prk,Z.pr),"pranchas prontas"):""}${Z.ms?kp(fr(Z.mss,Z.ms),"manuscritos submetidos"+(Z.msp?" · "+Z.msp+" publicados":"")):""}</div>`;
- if(G.length)h+=`<div class="stl">Andamento por gênero</div><div class="card pad">${G.map(x=>`<div class="gb2" data-a="og" data-i="${x.f.id}|${x.g.id}"><b>${gnH(x.g)}</b><div class="mb"><span style="width:${Math.round(x.d/x.n*100)}%"></span></div><small>${Math.round(x.d/x.n*100)}%</small></div>`).join("")}</div>`;
+ if(G.length)h+=`<div class="stl">Andamento por gênero</div><div class="card pad">${G.map(x=>`<div class="gb2" data-a="og" data-i="${x.f.id}|${x.g.id}"><b>${gnH(x.g)}</b><div class="mb"><span style="width:${x.d/x.n*100}%"></span></div><small>${Math.floor(x.d/x.n*100)}%</small></div>`).join("")}</div>`;
  if(S.mx.length)h+=`<div class="stl">Matrizes</div><div class="card pad">${S.mx.map(m=>`<div class="gb2 stk" data-a="mxop" data-i="${m.id}"><b>${esc(m.n)}</b><div class="mb"><span style="width:${mxPct(m)}%"></span></div><small>${mxPct(m)}%</small></div>`).join("")}</div>`;
  h+=`<div class="stl">Etapas de bancada por mês</div><div class="card pad"><div class="wk">${ML.map((x,i)=>`<div class="${i===ML.length-1?"cur":""}" title="${x.n}"><i style="height:${Math.round(x.n/mx*100)}%">${x.n?`<small>${x.n}</small>`:""}</i></div>`).join("")}</div><div class="wkm">${ML.map(x=>`<span>${MES[+x.k.slice(5,7)-1]}</span>`).join("")}</div></div>`;
  h+=`<div class="stl">Próximos prazos</div><div class="card pad">${X.map(i=>`<div class="hj" style="cursor:default"><i class="dot ${i.col}"></i><span class="g1">${esc(i.t)}</span><small>${fmt(i.d)}</small></div>`).join("")||'<p class="note" style="margin:0">Nenhum prazo marcado.</p>'}</div>`;
@@ -52,9 +53,9 @@ function vProg(){const[a,b]=rgPer(),k=V.rg,{N,M}=rgData(a,b),Z=rgNow(),G=rgGen()
  return h+`<div class="tools noprint" style="flex-wrap:wrap"><button class="pri" data-a="rpx">Gerar PDF</button><button class="sec" data-a="rpy">Copiar texto</button>${navigator.share?'<button class="sec" data-a="rpw">Compartilhar</button>':""}</div><p class="note noprint">Gerar PDF abre a impressão do aparelho: escolha “Salvar como PDF”.</p>`}
 // [v2.6] versão em texto (copiar ou compartilhar)
 function progTxt(){const[a,b]=rgPer(),{N}=rgData(a,b),Z=rgNow();
- const L=["Relatório de progresso — "+(V.rg==="t"?"todo o período":fmt(a)+" a "+fmt(b)),"","No período:","  • "+N.d+" peças dissecadas, "+N.l+" lâminas montadas, "+N.i+" ilustrações, "+(N.f+N.h)+" fotografias","  • "+N.t+" atividades concluídas"+(N.mk?", "+N.mk+" marcadores alinhados":""),"","Situação atual:","  • Espécies com preparação completa: "+Z.sok+" de "+Z.sp,"  • Atos nomenclaturais: "+Z.at+(Z.ap?" ("+Z.ap+" publicados)":"")];
+ const L=["Relatório de progresso — "+(V.rg==="t"?"todo o período":fmt(a)+" a "+fmt(b)),"","No período:","  • "+N.d+" peças dissecadas, "+N.l+" peças montadas em lâmina, "+N.i+" ilustrações, "+(N.f+N.h)+" fotografias","  • "+N.t+" atividades concluídas"+(N.mk?", "+N.mk+" marcadores alinhados":""),"","Situação atual:","  • Espécies com preparação completa: "+Z.sok+" de "+Z.sp,"  • Atos nomenclaturais: "+Z.at+(Z.ap?" ("+Z.ap+" publicados)":"")];
  if(Z.pr)L.push("  • Pranchas prontas: "+Z.prk+" de "+Z.pr);if(Z.ms)L.push("  • Manuscritos submetidos: "+Z.mss+" de "+Z.ms+(Z.msp?" ("+Z.msp+" publicados)":""));
- const G=rgGen();if(G.length)L.push("","Andamento por gênero:",...G.map(x=>"  • "+x.g.n+": "+Math.round(x.d/x.n*100)+"%"));
+ const G=rgGen();if(G.length)L.push("","Andamento por gênero:",...G.map(x=>"  • "+x.g.n+": "+Math.floor(x.d/x.n*100)+"%"));
  if(S.mx.length)L.push("","Matrizes:",...S.mx.map(m=>"  • "+m.n+": "+mxPct(m)+"%"));
  const X=rgNext();if(X.length)L.push("","Próximos prazos:",...X.map(i=>"  • "+fmt(i.d)+" — "+i.t));
  if(S.rpt.nt)L.push("","Observações e próximos passos:",S.rpt.nt);

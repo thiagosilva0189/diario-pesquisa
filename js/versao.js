@@ -23,7 +23,10 @@
 //   relatorio.js   Relatório do período (concluídas) e troca para o de progresso
 //   google.js      arquivos .ics e conta Google (Drive e Google Agenda)
 //   menu.js        Configurações, Sobre, Backup, Modelos e Organizar
-//   inicio.js      desenha a tela, abas, cliques, gestos, voltar, tema e início
+//   planilha.js    tela Planilhas: importar (com prévia) e exportar a lista de
+//                  táxons em .xlsx, CSV ou texto colado
+//   inicio.js      desenha a tela, abas, cliques, gestos, voltar, tema, figura
+//                  do grupo de estudo e início
 // A cada versão nova mudam: este arquivo (número e histórico), o sw.js e só os
 // arquivos das partes que mudaram.
 //
@@ -127,10 +130,29 @@
 //       RELATÓRIO DE PROGRESSO (período, situação atual, gráficos, PDF) e
 //       LINHA DO TEMPO do doutorado. Visual: gráficos planos e finos (barras,
 //       blocos de números, indicador de etapas) dentro do visual do app.
+// v2.7  (28/11) LISTA TAXONÔMICA: situação "Apenas dados" (sem prioridade nem
+//       progresso, fora da fila, do ritmo e dos prazos; filtro Em estudo |
+//       Todos), 5 PRIORIDADES (Muito alta a Muito baixa, em cores), espécies
+//       com situação e prioridade "igual ao gênero" (podem mudar), tipo de
+//       estudo só nas espécies (resumo por tipo e por situação no gênero
+//       aberto), ACESSO AO MATERIAL e SEÇÕES DE CADA ESPÉCIE (só literatura,
+//       só imagens...), mover espécie para outro gênero, aviso de nome
+//       repetido, "Limpar tabela". PLANILHAS: importar (com prévia) e exportar.
+//       Manuscritos com TÁXONS ASSOCIADOS (📄 no gênero e na espécie) e
+//       "Associar atos". Fila com nome completo, prioridade do gênero, fixar no
+//       topo e desempate. Ritmo por dia de bancada (automático ou dias fixos),
+//       sem depender da escala; escala e folgas até os prazos passam a ser
+//       opcionais. FIGURA DO GRUPO DE ESTUDO (besouros, borboletas, peixes,
+//       plantas...) e interface compacta. Versão guardada na sincronização com
+//       idade, Descartar e limpeza após 30 dias. Barra do título que cabe no
+//       celular, tabelas que cabem, todas as barras de progresso no estilo do
+//       "Andamento por gênero", "Adicionar do modelo" retrátil,
+//       Metendosternito, textos revisados (Sobre o app, ritmo, conta Google,
+//       matrizes, tarefa sem data).
 //
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.6";   // mude aqui quando atualizar o app
+const VERSAO="2.7";   // mude aqui quando atualizar o app

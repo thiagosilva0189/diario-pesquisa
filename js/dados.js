@@ -14,8 +14,11 @@ const KEY="diario-pesquisa-v1";
 const THK="diario-tema";   // [v2.1] tema escolhido no menu (guardado à parte, fora do backup)
 // [v1.0] situações das atividades (STAT), situações do gênero (GST) e prioridades (PRIO)
 const STAT=["A fazer","Em execução","Concluída"];
-const GST=["Potencial","Planejado","Em andamento","Pausado","Concluído"];
-const PRIO=["Alta","Média","Baixa"];
+// [v2.7] + "Apenas dados" (táxon só para a lista taxonômica: sem prioridade, sem tipo de estudo e fora do planejamento)
+const GST=["Potencial","Planejado","Em andamento","Pausado","Concluído","Apenas dados"];
+const DAD="Apenas dados";
+// [v2.7] prioridade em 5 níveis (PMED = a do meio, usada como padrão)
+const PRIO=["Muito alta","Alta","Média","Baixa","Muito baixa"],PMED="Média";
 // [v1.0] categorias de atividades · [v1.3?] Coleta e Montagem de espécimes (atividades sem família) · [v2.3] Morfologia externa
 const CATS=["Revisão bibliográfica","Material / empréstimos","Coleta","Triagem e identificação","Montagem de espécimes","Morfologia externa","Dissecção","Genitália / preparação","Fotografia / montagem","Ilustração","Morfometria","Matriz de caracteres","Molecular","Análise filogenética","Descrição / redescrição","Mapas e distribuição","Escrita","Revisão e submissão","Outra"];
 // [v1.2] etapas de cada peça dissecada e categorias que só valem para um nível
@@ -37,12 +40,20 @@ const tpChip=v=>v===ME?ME:v==="Completa"||v==="Parcial"?"Dissecção "+v.toLower
 //        reg = etapas concluídas no calendário · rem = aviso do Google Agenda
 // [v2.5] sat = atos nomenclaturais · snv = checklist da espécie nova/gênero novo · slo = material · nvt = cartão Novidades taxonômicas
 // [v2.6] fila = cartão Fila de bancada · rit = Ritmo e previsão (Painel e previsão no gênero/espécie) · tlcd = contagens na linha do tempo
-const DCFG={sty:1,sdi:1,shb:1,sdp:1,sme:1,smo:1,sta:1,snt:1,sug:1,na:1,grpv:"lista",hoje:1,prod:1,xi:30,fer:1,reg:1,rem:"900",sat:1,snv:1,slo:1,nvt:1,fila:1,rit:1,tlcd:1};
+// [v2.7] fqd = desempate da fila (p prazo, m menos etapas, M mais etapas, a ordem alfabética) · rtm/rtd = previsão pelos dias
+//        trabalhados (a) ou por um nº fixo de dias por semana (f, rtd dias) · fol = folgas da escala junto dos prazos ·
+//        fig = figura do app (grupo de estudo) · ui = interface compacta (c) · gvw = aba Grupos mostra todos (t) ou só os em estudo (e)
+const DCFG={sty:1,sdi:1,shb:1,sdp:1,sme:1,smo:1,sta:1,snt:1,sug:1,na:1,grpv:"lista",hoje:1,prod:1,xi:30,fer:1,reg:1,rem:"900",sat:1,snv:1,slo:1,nvt:1,fila:1,rit:1,tlcd:1,fqd:"p",rtm:"a",rtd:3,fol:0,fig:"col",ui:"",gvw:"t"};
 // [v1.2] níveis dos modelos · [v1.3] "Família / geral" e "Todos os níveis"
 const LV = {g:"Só gênero", s:"Só espécie", gs:"Gênero e espécie", f:"Família / geral", gsf:"Todos os níveis"};
 // [v1.5] cores por situação e por prioridade
-const GCOL=["gray","purple","blue","orange","green"],PCOL=["red","yellow","green"];   // cores: situação do gênero e prioridade
-const gc=v=>GCOL[GST.indexOf(v)],pc=v=>PCOL[PRIO.indexOf(v)];
+// [v2.7] "Apenas dados" com etiqueta tracejada (dad); prioridades: muito alta vermelho … muito baixa cinza
+const GCOL=["gray","purple","blue","orange","green","dad"],PCOL=["red","orange","yellow","green","gray"];   // cores: situação do gênero e prioridade
+const gc=v=>GCOL[GST.indexOf(v)]||"gray",pc=v=>PCOL[PRIO.indexOf(v)]||"";
+const pIdx=p=>{const i=PRIO.indexOf(p);return i<0?9:i};   // [v2.7] posição da prioridade (sem prioridade vai por último)
+// [v2.7] a espécie segue a situação e a prioridade do gênero quando as dela estão vazias ("Igual ao gênero")
+const spStt=(g,s)=>s.st||g.st||GST[0];
+const spPri=(g,s)=>spStt(g,s)===DAD?"":s.p||g.p||"";
 // [v1.3] categorias de escrita: aceitam seções/subitens com nome
 const WR=["Escrita","Revisão e submissão"];
 // [v2.1] combinação do nome da espécie (Código Internacional de Nomenclatura Zoológica, art. 51.3):
@@ -59,15 +70,24 @@ const ICO={
  dip:SV('<circle cx="12" cy="5.9" r="1.7"/><ellipse cx="12" cy="9.9" rx="2.3" ry="2.1"/><ellipse cx="12" cy="15.6" rx="1.8" ry="3.3"/><ellipse cx="15.9" cy="13.4" rx="1.7" ry="4.5" transform="rotate(-38 15.9 13.4)"/><ellipse cx="8.1" cy="13.4" rx="1.7" ry="4.5" transform="rotate(38 8.1 13.4)"/><path d="M10 9.2 7.4 7.8 6.8 5.9M14 9.2l2.6-1.4.6-1.9"/>'),
  hym:SV('<path d="M11.2 4 9.4 2.2M12.8 4l1.8-1.8"/><circle cx="12" cy="5.3" r="1.5"/><ellipse cx="12" cy="9" rx="1.8" ry="1.9"/><path d="M12 10.9v1.1"/><ellipse cx="12" cy="16.3" rx="2.4" ry="4.1"/><path d="M9.8 15.1h4.4M9.9 17.7h4.2"/><ellipse cx="16.3" cy="9.6" rx="4.2" ry="1.5" transform="rotate(-20 16.3 9.6)"/><ellipse cx="7.7" cy="9.6" rx="4.2" ry="1.5" transform="rotate(20 7.7 9.6)"/>'),
  hem:SV('<path d="M11.3 5.2 9.7 2.6M12.7 5.2l1.6-2.6M10.9 6.9l.4-1.8h1.4l.4 1.8"/><path d="M12 6.9c-2.6 0-5.3.6-6.2 1.8l1 7.3L12 21l5.2-5 1-7.3c-.9-1.2-3.6-1.8-6.2-1.8z"/><path d="M6 10.4c3.9-.8 8.1-.8 12 0M9.4 10.4l2.6 6 2.6-6M6.2 12 3.9 13.2M17.8 12l2.3 1.2M6.6 14.8l-2 2M17.4 14.8l2 2"/>'),
- oth:SV('<circle cx="12" cy="4.6" r="2.1" fill="currentColor"/><path d="M12 6.7V13M12 17.6v4"/><rect x="7.2" y="13" width="9.6" height="4.6" rx=".8"/>')
+ oth:SV('<circle cx="12" cy="4.6" r="2.1" fill="currentColor"/><path d="M12 6.7V13M12 17.6v4"/><rect x="7.2" y="13" width="9.6" height="4.6" rx=".8"/>'),
+ // [v2.7] outros grupos de estudo (figura do app): aranhas, peixes, aves, plantas e lupa (qualquer grupo)
+ ara:SV('<ellipse cx="12" cy="9.2" rx="2.4" ry="2.2"/><ellipse cx="12" cy="15.6" rx="3.1" ry="3.9"/><path d="M10.1 8.2 7.4 4.6 5.2 5.4M9.8 9.4 5.6 7.9 3.6 9.6M9.9 10.5 5.9 12.6 4.6 15.8M10.6 11.1 7.9 15.4 7.3 19.2M13.9 8.2l2.7-3.6 2.2.8M14.2 9.4l4.2-1.5 2 1.7M14.1 10.5l4 2.1 1.3 3.2M13.4 11.1l2.7 4.3.6 3.8"/>'),
+ pei:SV('<path d="M3.6 12c2.1-3.3 5.1-4.9 8.3-4.9 2.7 0 4.8 1.3 6.1 3.3L21 8.2v7.6l-3-2.2c-1.3 2-3.4 3.3-6.1 3.3-3.2 0-6.2-1.6-8.3-4.9z"/><circle cx="7.6" cy="11.2" r=".9" fill="currentColor" stroke="none"/><path d="M10.6 9.4c.9 1.7.9 3.5 0 5.2M12.6 7.2l1.2-2.2M13 16.8l.8 2"/>'),
+ ave:SV('<path d="M3.5 13.6c2.4.9 4.8.6 6.6-1l3.1-4.4c.8-1.2 2-1.8 3.3-1.8 1.6 0 2.8 1 3.2 2.4l1.8.9-1.9.7c-.3 4.2-3.6 7.3-8 7.3H8.6z"/><path d="M9.3 12.6 7 8.6c2.7-.4 5 .5 6.4 2.2M11.6 17.7l-.6 2.8M14 17.4l.3 3.1"/><circle cx="16.6" cy="8.6" r=".7" fill="currentColor" stroke="none"/>'),
+ pla:SV('<path d="M5.2 18.8C5 10.6 10.2 5.3 18.9 5c.4 8.7-4.9 13.9-13.7 13.8z"/><path d="M5.2 18.8 14 10M9.4 14.6l3.3.2M11.6 12.4l.1-3.1M7.3 16.7l1 .1M5.2 18.8 3.6 20.6"/>'),
+ gen:SV('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.2 5.2M8 8.3c.7-.8 1.7-1.2 2.7-1.2"/>')
 };
+// [v2.7] FIGURA DO APP: o grupo de estudo escolhido troca o logo, o ícone da aba Grupos e a figura das telas vazias
+const FIG=[["col","Besouros"],["lep","Borboletas e mariposas"],["dip","Moscas e mosquitos"],["hym","Abelhas, vespas e formigas"],["hem","Percevejos e cigarras"],["oth","Insetos em geral"],["ara","Aranhas e ácaros"],["pei","Peixes"],["ave","Aves"],["pla","Plantas"],["gen","Qualquer grupo (lupa)"]];
+const figK=()=>FIG.some(x=>x[0]===S.cfg.fig)?S.cfg.fig:"col";
 const GRIP='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 // Modelos padrão (editáveis na aba Modelos): peças, posições de habitus e atividades
 // [v1.2] peças da dissecção completa, posições de habitus e atividades padrão
 // [v1.3] últimas 5 atividades (lv:"f"): coleta, triagem, montagem, capítulo de livro e tese
 // [v2.3] terminália em subitens: "Grupo › subitem" (ex.: "Terminália ♂ › T8"); estruturas de morfologia externa (me)
 const defTpl = () => ({
-  parts: ["Antena","Labro","Mandíbulas","Maxilas","Lábio","Perna protorácica","Perna mesotorácica","Perna metatorácica","Asa metatorácica","Metaendosternito","Terminália ♂ › T8","Terminália ♂ › S8","Terminália ♂ › Cápsula genital (T9, S9 e T10)","Edeago ♂ (tegmen e lobo médio)","Terminália ♀ › T8","Terminália ♀ › S8","Ovipositor ♀","Espermateca ♀"],
+  parts: ["Antena","Labro","Mandíbulas","Maxilas","Lábio","Perna protorácica","Perna mesotorácica","Perna metatorácica","Asa metatorácica","Metendosternito","Terminália ♂ › T8","Terminália ♂ › S8","Terminália ♂ › Cápsula genital (T9, S9 e T10)","Edeago ♂ (tegmen e lobo médio)","Terminália ♀ › T8","Terminália ♀ › S8","Ovipositor ♀","Espermateca ♀"],
   hab: ["Dorsal","Lateral","Frontal","Ventral"],
   me: ["Cabeça","Antenas","Olhos","Peças bucais (vista externa)","Pronoto","Prosterno e processo prosternal","Escutelo","Élitros","Mesoventrito","Metaventrito","Pernas","Abdômen (ventritos)"],
   // [v2.4] marcadores moleculares mais usados em filogenias de besouros (mitocondriais, nucleares e genômicos)
@@ -147,7 +167,7 @@ function fix(){ // completa dados antigos com os campos novos
  S.tpl=S.tpl||defTpl();S.tpl.me=S.tpl.me||defTpl().me;   // [v2.3] estruturas de morfologia externa
  S.gg=Object.assign({push:1,src:[],cal:"",cals:[],col:"blue",ini:0},S.gg||{});   // [v2.3] opções do Google Agenda (iguais nos dois aparelhos)
  S.cfg=Object.assign({},DCFG,S.cfg||{});S.tpl.mk=S.tpl.mk||defTpl().mk;   // [v2.4] configurações e marcadores moleculares
- S.ge=S.ge||{tasks:[]};S.ge.tasks=S.ge.tasks||[];S.ge.nts=S.ge.nts||[];S.cd=S.cd||[];S.ag=S.ag||[];S.sc=S.sc||{on:1,pat:"MMMMNNFFFF",ref:"2026-11-23",pos:7};
+ S.ge=S.ge||{tasks:[]};S.ge.tasks=S.ge.tasks||[];S.ge.nts=S.ge.nts||[];S.cd=S.cd||[];S.ag=S.ag||[];S.sc=S.sc||{on:0,pat:"",ref:"",pos:1};   // [v2.7] instalação nova começa sem escala
  S.ag.forEach(e=>{e.dd=e.dd||[];e.ex=e.ex||[];   // [v2.4] repetições: dias concluídos (dd) e dias pulados (ex)
   if(e.s===STAT[2]&&!isDate(e.dc)&&isDate(e.d)&&e.d<=today())e.dc=e.d});   // [v2.4] concluída antes de existir a data de conclusão: vale o dia dela
  // família: grp e tasks [v1.3] · nts, ord e pa (subgrupo dentro de subgrupo) [v2.1]
@@ -171,7 +191,7 @@ function fix(){ // completa dados antigos com os campos novos
   S.v=5}
  // gênero e espécies [v1.2] · situação e prioridade da espécie [v1.8] · nts [v2.1] · est, me [v2.3]
  // [v2.4] dist/dsp (distribuição do gênero), ty (material-tipo), dist, mol (molecular) e op (seções abertas) da espécie
- S.f.forEach(f=>f.g.forEach(g=>{g.tasks=g.tasks||[];g.spp=g.spp||[];g.nts=g.nts||[];g.est=g.est||"";g.dist=g.dist||"";if(g.dsp===undefined)g.dsp=1;g.spp.forEach(s=>{s.parts=s.parts||[];s.me=s.me||[];s.hab=s.hab||[];s.tasks=s.tasks||[];s.nts=s.nts||[];s.st=s.st||GST[0];s.p=s.p||PRIO[1];s.ty=s.ty||{pr:"",L:[],lt:"",nt:""};s.dist=s.dist||"";s.mol=s.mol||{a:0,e:0,v:"",ms:[]};s.op=s.op||{ta:1}})}));
+ S.f.forEach(f=>f.g.forEach(g=>{g.tasks=g.tasks||[];g.spp=g.spp||[];g.nts=g.nts||[];g.est=g.est||"";g.dist=g.dist||"";if(g.dsp===undefined)g.dsp=1;g.spp.forEach(s=>{s.parts=s.parts||[];s.me=s.me||[];s.hab=s.hab||[];s.tasks=s.tasks||[];s.nts=s.nts||[];if(s.st===undefined)s.st="";if(s.p===undefined)s.p="";s.ty=s.ty||{pr:"",L:[],lt:"",nt:""};s.dist=s.dist||"";s.mol=s.mol||{a:0,e:0,v:"",ms:[]};s.op=s.op||{ta:1}})}));
  // [v2.5] atos nomenclaturais (at), checklist da espécie nova/gênero novo (nv), seções abertas do gênero (op) e
  //        material da espécie (lo); o antigo "Material disponível" (ex) vira um lote de material próprio
  S.f.forEach(f=>f.g.forEach(g=>{g.at=g.at||[];g.nv=g.nv||{};g.op=g.op||{};g.spp.forEach(s=>{s.at=s.at||[];s.nv=s.nv||{};s.lo=s.lo||[];
@@ -183,6 +203,11 @@ function fix(){ // completa dados antigos com os campos novos
  S.mx.forEach(m=>{m.tp=m.tp||"mf";m.mk=m.mk||[];m.T.forEach(t=>{if(t.nt===undefined)t.nt=""})});
  S.pr=S.pr||[];S.pr.forEach(p=>{p.F=p.F||[]});S.ms=S.ms||[];S.ms.forEach(m=>{m.st=Math.min(4,Math.max(0,+m.st||0))});S.tl=S.tl||[];
  S.rpt=Object.assign({nt:"",a:""},S.rpt||{});
+ // [v2.7] espécie: acesso ao material (ac), seções escondidas (hid) e fixada no topo da fila (fq); manuscrito: táxons associados (tx)
+ S.f.forEach(f=>f.g.forEach(g=>{if(g.p===undefined)g.p="";g.spp.forEach(s=>{s.ac=s.ac||"";s.hid=s.hid||{};s.fq=s.fq||0})}));S.ms.forEach(m=>{m.tx=m.tx||[]});
+ // [v2.7] migração 6: grafia "Metendosternito"; espécie com a mesma situação/prioridade do gênero passa a seguir o gênero
+ if(S.v<6){const rn=n=>n==="Metaendosternito"?"Metendosternito":n;S.tpl.parts=S.tpl.parts.map(rn);
+  S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{s.parts.forEach(p=>{p.n=rn(p.n)});if(s.st===g.st)s.st="";if(s.p===g.p)s.p=""})));S.v=6}
 }
 fix();
 // [v1.0] tela atual (aba, família, gênero, busca) · [v1.3] u = atividades da família/gerais
@@ -196,6 +221,7 @@ V.hs=[];   // [v2.4] caminho percorrido na aba Grupos (família › subgrupo ›
 V.eo=null;V.mo=null;V.nvk="";   // [v2.5] empréstimo e matriz abertos; tipo de ato escolhido no Painel
 // [v2.6] fila escolhida e gênero da fila; prancha, manuscrito e etapa abertos; modo e período do relatório; previsão completa
 V.fq="";V.fqg="";V.po=null;V.wo=null;V.tlo=null;V.rm="p";V.rg="s";V.rto=0;
+V.pl=null;   // [v2.7] planilha lida, à espera da confirmação da importação
 // [v2.0] área que rola (usada pelos gestos de deslizar e pelo arrastar da tela Organizar)
 const pane=$("#app");
 // [v1.0] achar família e gênero · [v1.2] achar espécie · [v2.1] gênero só pelo código (gById)
@@ -224,21 +250,39 @@ function copyText(s,msg){const ok=()=>toast(msg||"Copiado"),fb=()=>{const t=docu
 // [v1.0] barra de progresso (atividades concluídas) · [v1.2] conta também peças, habitus e espécies
 function units(o){let d=0,n=o.tasks.length;d+=o.tasks.filter(t=>t.s===STAT[2]).length;
  const add=([a,b])=>{d+=a;n+=b};   // [v2.4] etapas "não será realizada" não contam
- if(o.parts){add(cntDN(o.parts,STEPS));add(cntDN(o.hab,[["x"]]))}
- if(o.me)add(cntDN(o.me,STEPS_ME));   // [v2.3] estruturas da morfologia externa
- if(o.mol&&S.cfg.smo&&(o.mol.ms.length||o.mol.a||o.mol.e)){add(cntDN([o.mol],MOLA));o.mol.ms.forEach(m=>add(cntDN([m],m.g?[["l"]]:MOLST)))}   // [v2.4] dados moleculares (só quando começaram a ser usados)
+ // [v2.7] seções escondidas na espécie (ou desligadas nas Configurações) não contam
+ if(o.parts){if(secOn(o,"dp"))add(cntDN(o.parts,STEPS));if(secOn(o,"hb"))add(cntDN(o.hab,[["x"]]))}
+ if(o.me&&secOn(o,"me"))add(cntDN(o.me,STEPS_ME));   // [v2.3] estruturas da morfologia externa
+ if(o.mol&&secOn(o,"mo")&&(o.mol.ms.length||o.mol.a||o.mol.e)){add(cntDN([o.mol],MOLA));o.mol.ms.forEach(m=>add(cntDN([m],m.g?[["l"]]:MOLST)))}   // [v2.4] dados moleculares (só quando começaram a ser usados)
  if(o.spp)o.spp.forEach(s=>{const u=units(s);d+=u[0];n+=u[1]});return[d,n]}
-function prog(o){const[d,n]=units(o);return`<div class="bar"><span style="width:${n?d/n*100:0}%"></span></div><small>${d}/${n} itens concluídos</small>`}
+// [v2.7] barra lisa com a % à direita (igual à do "Andamento por gênero") e "x de y itens" embaixo
+const pgb=(d,n)=>{const p=n?Math.floor(d/n*100):0;return`<div class="pgb"><div class="mb"><span style="width:${n?d/n*100:0}%"></span></div><small>${p}%</small></div>`};
+function prog(o){const[d,n]=units(o);return pgb(d,n)+`<small class="pgc">${n?d+" de "+n+(n===1?" item concluído":" itens concluídos"):"nenhum item ainda"}</small>`}
 // [v1.0] janela de formulário (Salvar / Cancelar / Excluir) · [v2.0] passa a subir de baixo (visual no CSS) · [v2.3] campo caixinha (t:"chk")
+// [v2.7] tipos novos: t:"pick" (pílulas; o = [[valor,texto,cor]]), t:"cks" (grupo de caixinhas; o = [[nome,texto,classe]], x = nota)
+//        e t:"note" (só texto) · vis(v) = mostra o campo só quando der verdadeiro · on(el) = roda quando o campo muda
+function fld(f,v){const at=`data-f="${f.k||""}"`;
+ if(f.t==="chk")return`<label class="ck" ${at}><input type="checkbox" name="${f.k}"${v[f.k]?" checked":""}><span>${f.l}</span></label>`;
+ if(f.t==="note")return`<p class="fnote" ${at}>${f.l}</p>`;
+ if(f.t==="cks")return`<div class="ckg" ${at}><small>${f.l}</small>${f.o.map(([k,l,c])=>`<label class="ck${c?" "+c:""}"><input type="checkbox" name="${k}"${v[k]?" checked":""}><span>${esc(l)}</span></label>`).join("")}${f.x?`<p>${f.x}</p>`:""}</div>`;
+ if(f.t==="pick")return`<div class="flb" ${at}><span>${f.l}</span><input type="hidden" name="${f.k}" value="${esc(v[f.k])}"><span class="pick">${f.o.map(([x,l,c])=>`<button type="button" class="${c||""}${x===(v[f.k]||"")?" on":""}" data-a="pk" data-i="${esc(x)}">${esc(l)}</button>`).join("")}</span></div>`;
+ return`<label ${at}>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(v[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===v[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" value="${esc(v[f.k])}">`}</label>`}
 function form(title,fields,vals,ok,del,dl,ex){   // [v2.4] ex = botões extras [{l:texto,f:função}]
- $("#modal").innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(f=>f.t==="chk"?`<label class="ck"><input type="checkbox" name="${f.k}"${vals[f.k]?" checked":""}><span>${f.l}</span></label>`:`<label>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(vals[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===vals[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" value="${esc(vals[f.k])}">`}</label>`).join("")}<div class="r"><button class="pri" data-a="ok">Salvar</button><button class="sec" data-a="cancel">Cancelar</button>${del?`<button class="dng" data-a="del">${dl||"Excluir"}</button>`:""}${(ex||[]).map((x,j)=>`<button class="sec" data-a="fx" data-i="${j}">${esc(x.l)}</button>`).join("")}</div></div>`;
- $("#modal").classList.add("on");cb={ok,del,fx:ex};syncHist();
+ $("#modal").innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(f=>fld(f,vals)).join("")}<div class="r"><button class="pri" data-a="ok">Salvar</button><button class="sec" data-a="cancel">Cancelar</button>${del?`<button class="dng" data-a="del">${dl||"Excluir"}</button>`:""}${(ex||[]).map((x,j)=>`<button class="sec" data-a="fx" data-i="${j}">${esc(x.l)}</button>`).join("")}</div></div>`;
+ $("#modal").classList.add("on");cb={ok,del,fx:ex,F:fields};fvis();syncHist();
 }
+// [v2.7] mostra/esconde os campos que dependem de outros (ex.: sem prioridade em "Apenas dados")
+function fvis(){if(!cb||!cb.F)return;const v=vals();cb.F.forEach(f=>{if(!f.vis)return;const el=$(`#modal [data-f="${f.k}"]`);if(el)el.hidden=!f.vis(v)})}
 const closeM=()=>{$("#modal").classList.remove("on");cb=null;syncHist()};
 const vals=()=>{const o={};document.querySelectorAll("#modal [name]").forEach(e=>o[e.name]=e.type==="checkbox"?(e.checked?"1":""):e.value.trim());return o};   // [v2.3] caixinha marcada = "1"
 const done=()=>{fix();save();closeM();render()}; // fix() garante que itens novos tenham todos os campos
 // [v1.0] tocar fora da janela de formulário fecha a janela
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});
+// [v2.7] um campo mudou: roda a reação dele (on) e atualiza os campos que dependem dele
+$("#modal").addEventListener("change",e=>{const n=e.target.name,f=cb&&cb.F&&cb.F.find(x=>x.k===n);if(f&&f.on)f.on(e.target);fvis()});
+// [v2.7] filtro das listas grandes de caixinhas (ex.: Associar táxons): esconde o que não combina, sem desmarcar
+$("#modal").addEventListener("input",e=>{if(!e.target.classList.contains("ckq"))return;const q=nz(e.target.value.trim());
+ document.querySelectorAll("#modal .ckg").forEach(g=>{let k=0;g.querySelectorAll("label.ck").forEach(l=>{const ok=!q||nz(l.textContent).includes(q);l.hidden=!ok;if(ok)k++});g.hidden=!k})});
 // [v1.2] botões de 1 clique (modelos)
 const chip=(a,i,t)=>`<button class="chip" data-a="${a}" data-i="${esc(i)}">+ ${esc(t==null?i:t)}</button>`;
 
@@ -267,4 +311,6 @@ const A={
  undo(){if(!UNDO)return;S=JSON.parse(UNDO);S.t=Date.now();UNDO=null;V.kres=null;fix();persist();render();toast("Desfeito");if(SY.on)syncLater()},   // [v2.3] conta como mudança (para sincronizar)
  // [v2.4] botões extras das janelas (ex.: "Pular só este dia" numa repetição)
  fx(el){const x=cb&&cb.fx&&cb.fx[+el.dataset.i];if(x)x.f()},
+ // [v2.7] escolher uma pílula no formulário (ex.: prioridade)
+ pk(el){const w=el.closest(".flb"),i=w&&w.querySelector("input");if(!i)return;i.value=el.dataset.i;w.querySelectorAll(".pick button").forEach(b=>b.classList.toggle("on",b===el));const f=cb&&cb.F&&cb.F.find(x=>x.k===i.name);if(f&&f.on)f.on(i);fvis()},
 };

@@ -31,7 +31,8 @@ function atList(o){const L=(o.at||[]).filter(a=>ATD[a.c]),t=o.ty;
  return L.sort((a,b)=>ATO.indexOf(ATD[a.c])-ATO.indexOf(ATD[b.c]))}
 const atHas=(o,c)=>atList(o).some(a=>a.c===c);
 // etiquetas dos atos (cabeçalho e listas); "syn. nov. ×2" quando o ato se repete
-function atChips(o){if(!S.cfg.sat)return"";const n={};atList(o).forEach(a=>{n[a.c]=(n[a.c]||0)+1});
+// [v2.7] sem chips quando a espécie esconde os atos
+function atChips(o){if(!secOn(o,"at"))return"";const n={};atList(o).forEach(a=>{n[a.c]=(n[a.c]||0)+1});
  return ATO.filter(x=>n[x.c]).map(x=>`<span class="chip at" title="${esc(x.d)}">${esc(x.l)}${n[x.c]>1?" ×"+n[x.c]:""}</span>`).join("")}
 const atSum=o=>{const L=atList(o);return L.length?esc([...new Set(L.map(a=>ATD[a.c].l))].join(", ")):"nenhum"};
 // seção "Atos nomenclaturais" (espécie e gênero): lista com o detalhe de cada ato e botões de 1 clique
