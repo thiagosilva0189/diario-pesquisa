@@ -13,7 +13,7 @@
 const PLC=[["fam","Família","familia|family|familias"],["sfam","Subfamília","subfamilia|subfamily"],["tri","Tribo","tribo|tribe"],["stri","Subtribo","subtribo|subtribe"],["ggr","Grupo de gêneros","grupo de generos|genus group"],
  ["gen","Gênero","genero|genus|generos|genera"],["gau","Autor do gênero","autor do genero|autores do genero|autoria do genero|autor genero|genus author"],["gan","Ano do gênero","ano do genero|ano genero|genus year"],
  ["sp","Espécie","especie|especies|species|epiteto|epiteto especifico|nome da especie|taxon|nome cientifico"],["au","Autor","autor|autores|author|authors|authority|autoria|autor da especie"],["an","Ano","ano|year|ano da especie|ano de descricao"],["cn","Nova combinação","nova combinacao|comb nov|combinacao|parenteses"],
- ["st","Situação","situacao|status"],["p","Prioridade","prioridade|priority"],["tp","Tipo de estudo","tipo de estudo|estudo"],["ac","Acesso ao material","acesso ao material|acesso|material disponivel"],
+ ["st","Situação","situacao|status"],["p","Prioridade","prioridade|priority"],["tp","Tipo de estudo","tipo de estudo|estudo"],["ac","Acesso ao material","acesso ao material|acesso|material disponivel|material indisponivel"],["tsp","Espécie-tipo","especie tipo|especie tipo do genero|type species|tipo do genero"],
  ["dist","Distribuição","distribuicao|distribution|ocorrencia|paises|pais"],["lt","Localidade-tipo","localidade tipo|type locality|loc tipo"],["ty","Tipo primário","tipo primario|tipo|type|material tipo|holotipo"],["dep","Depositário","depositario|colecao|deposito|repository|depository|museu"],["nt","Notas","notas|nota|observacoes|observacao|obs|notes|comentarios"]];
 const PRK=[["sfam","Subfamília"],["tri","Tribo"],["stri","Subtribo"],["ggr","Grupo de gêneros"]];   // subgrupos, do maior para o menor
 const PLMO=[["k","Não mexer"],["c","Completar só os campos vazios"],["s","Substituir pelos dados da planilha"]];
@@ -28,8 +28,9 @@ function plAuto(H){const M=H.map(()=>""),A=PLC.map(c=>[c[0],c[2].split("|").map(
 // ===== LER OS VALORES =====
 const plSt=x=>{const z=hz(x);if(!z)return"";if(/dados|lista|catalog/.test(z))return DAD;return GST.find(g=>hz(g)===z)||GST.find(g=>z.startsWith(hz(g).slice(0,5)))||""};
 const plPr=x=>({"muito alta":"Muito alta","altissima":"Muito alta","alta":"Alta","media":"Média","baixa":"Baixa","muito baixa":"Muito baixa","baixissima":"Muito baixa","1":"Muito alta","2":"Alta","3":"Média","4":"Baixa","5":"Muito baixa"})[hz(x)]||"";
-const plTp=x=>{const z=hz(x);if(!z)return"";if(z.includes("extern"))return ME;if(z.includes("parc"))return"Parcial";if(z.includes("complet"))return"Completa";return TPO[0][0]};
-const plAc=x=>{const z=hz(x);if(!z)return"";if(/nenhum|literat|sem material|^nao$|^no$/.test(z))return"no";if(z.includes("imag")){return z.includes("tipo")&&!/nao tipo|outro/.test(z)?"ti":"im"}if(/exempl|dispon|^sim$|^s$|^yes$|^x$/.test(z))return"ex";return""};
+const plTp=x=>{const z=hz(x);if(!z)return"";if(/imag|foto/.test(z))return IMG;if(z.includes("extern"))return ME;if(z.includes("parc"))return"Parcial";if(z.includes("complet"))return"Completa";return TPO[0][0]};
+// [v2.8] material indisponível: só imagens da internet (iw), só fotografias (if) ou só literatura (no)
+const plAc=x=>{const z=hz(x);if(!z)return"";if(/nenhum|literat|sem material|^nao$|^no$/.test(z))return"no";if(/foto/.test(z))return"if";if(/imag|internet|web|indispon/.test(z))return"iw";if(/exempl|dispon|^sim$|^s$|^yes$|^x$/.test(z))return"ex";return""};
 const plTy=x=>{const z=hz(x);return/holo/.test(z)?"Holótipo":/lecto/.test(z)?"Lectótipo":/neo/.test(z)?"Neótipo":/sint|synt|cotip|cotyp/.test(z)?"Síntipos":""};
 const plYes=x=>/^(sim|s|x|1|yes|y|true|verdadeiro|comb nov|nova combinacao)$/.test(hz(x));
 // autor e ano: "(Fabricius, 1787)" → nova combinação; "Reitter, 1880" na mesma célula também serve
@@ -105,7 +106,7 @@ function plMap(){const P=V.pl;P.M=plAuto(plRows(P).H)}
 // ===== IMPORTAR: a mesma rotina faz a prévia (numa cópia) e a importação (nos dados) =====
 function plDo(T,P){const{D}=plRows(P),IX={};P.M.forEach((k,i)=>{if(k&&IX[k]===undefined)IX[k]=i});
  const st={nf:0,ngr:0,ng:0,nge:0,ns:0,nx:0,nu:0,ni:0,nr:0},out=[],seen=new Set(),gs=new Set(),mo=P.mo,ordD=(ORD.find(x=>x[1]===figK())||[""])[0];
- const SH=["hb","dp","me","mo"];
+ const SH=["hb","dp","me","mo"],TS=[];   // [v2.8] TS = espécies-tipo indicadas na linha do gênero (marcadas no fim)
  D.forEach(({r,ln})=>{const v=k=>IX[k]===undefined?"":String(r[IX[k]]==null?"":r[IX[k]]).replace(/\s+/g," ").trim(),o={ln,fam:"",gen:"",sp:"",au:"",an:""};out.push(o);
   const fn=v("fam")||P.fam;if(!fn){o.t="i";o.why="sem família";st.ni++;return}o.fam=fn;
   let gc=v("gen");if(!gc&&IX.gen===undefined){const t=v("sp").split(" ");if(t.length>1&&/^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(t[0]))gc=t[0]}   // sem coluna Gênero: vem do nome completo da espécie
@@ -119,19 +120,21 @@ function plDo(T,P){const{D}=plRows(P),IX={};P.M.forEach((k,i)=>{if(k&&IX[k]===un
    if(mo!=="k"){const put=(k,x)=>{if(x&&(mo==="s"||!g[k]))g[k]=x};put("au",gau);put("an",gan);if(gr&&(mo==="s"||!g.gr))g.gr=gr;
     if(gRow){put("dist",v("dist"));put("nt",v("nt"));if(mo==="s"){const s1=plSt(v("st")),p1=plPr(v("p"));if(s1)g.st=s1;if(g.st===DAD)g.p="";else if(p1)g.p=p1;else if(!g.p)g.p=PMED}}}}
   o.gen=g.n;o.gu=g.un;
-  if(gRow){o.t=o.gn?"g":"G";o.au=g.au;o.an=g.an;return}
+  if(gRow){o.t=o.gn?"g":"G";o.au=g.au;o.an=g.an;const t=v("tsp");if(t&&!plYes(t))TS.push([g,t]);return}
   // espécie
   const sa=IX.au===undefined&&IX.an===undefined?plSplit(spRaw,0):{n:spRaw,au:"",an:"",cn:0};let n=sa.n;
   if(nz(n).startsWith(nz(g.n)+" "))n=n.slice(g.n.length+1).trim();else n=n.replace(/^[A-ZÀ-Ý][a-zà-ÿ]{0,2}\.\s+/,"");
   const a=IX.au===undefined&&IX.an===undefined?{au:sa.au,an:sa.an,cn:sa.cn||(plYes(v("cn"))?1:0)}:plAuth(v("au"),v("an"),v("cn"));
   o.sp=n;o.au=a.au;o.an=a.an;o.cn=a.cn;
   const key=g.id+"|"+epN(n);if(seen.has(key)){o.t="r";o.why="repetida na planilha";st.nr++;return}seen.add(key);
-  const s1=plSt(v("st")),p1=plPr(v("p")),tp=plTp(v("tp")),ac=plAc(v("ac")),ty=plTy(v("ty")),dep=v("dep"),lt=v("lt"),dist=v("dist"),nt=v("nt");
+  const s1=plSt(v("st")),p1=plPr(v("p")),tp=plTp(v("tp")),ac=plAc(v("ac")),ty=plTy(v("ty")),dep=v("dep"),lt=v("lt"),dist=v("dist"),nt=v("nt"),tsp=plYes(v("tsp"));
+  const mi=ac==="iw"||ac==="if";   // [v2.8] material indisponível com imagens
   let s=g.spp.find(x=>epN(x.n)===epN(n));
-  if(!s){const st0=s1||P.sst,sv=st0===g.st?"":st0;s={id:uid(),n,un:SPUN.test(n)?1:0,au:a.au,an:a.an,cn:a.cn,st:sv,p:"",tp:tp||tpMais(g),d:"",ac,nt,dist,parts:[],hab:[],me:[],tasks:[],nts:[],hid:{},ty:{pr:"",L:[],lt,nt:""}};
+  if(!s){const st0=s1||P.sst,sv=st0===g.st?"":st0;s={id:uid(),n,un:SPUN.test(n)?1:0,au:a.au,an:a.an,cn:a.cn,st:sv,p:"",tp:tp||(mi?IMG:tpMais(g)),d:"",ac,nt,dist,parts:[],hab:[],me:[],tasks:[],nts:[],hid:{},ty:{pr:"",L:[],lt,nt:""}};
    const sr=sv||g.st;if(sr!==DAD&&p1&&p1!==g.p)s.p=p1;
    if(ty)s.ty={pr:ty,L:[{id:uid(),r:"p",n:ty==="Síntipos"?"":"1",sx:SEXO[0],dep}],lt,nt:""};else if(dep)s.ty.nt="Depositário do tipo: "+dep;
-   (sr===DAD||ac==="no"?SH:ac==="ti"||ac==="im"?["dp","mo"]:[]).forEach(k=>{s.hid[k]=1});
+   (sr===DAD||ac==="no"?SH:mi?["dp","mo"]:[]).forEach(k=>{s.hid[k]=1});
+   if(tsp){g.spp.forEach(x=>{x.tsp=0});s.tsp=1}   // [v2.8] espécie-tipo (só uma por gênero)
    g.spp.push(s);o.t="n";st.ns++;return}
   if(mo==="k"){o.t="e";st.nx++;return}
   const b=JSON.stringify(s),put=(k,x)=>{if(x&&(mo==="s"||!s[k]))s[k]=x};
@@ -141,11 +144,15 @@ function plDo(T,P){const{D}=plRows(P),IX={};P.M.forEach((k,i)=>{if(k&&IX[k]===un
   if(ty&&(mo==="s"||!s.ty.pr)){s.ty.pr=ty;if(!s.ty.L.some(x=>x.r==="p"))s.ty.L.unshift({id:uid(),r:"p",n:ty==="Síntipos"?"":"1",sx:SEXO[0],dep:""})}
   if(dep){const pr=s.ty.L.find(x=>x.r==="p");if(pr&&(mo==="s"||!pr.dep))pr.dep=dep}
   if(mo==="s"){if(s1)s.st=s1===g.st?"":s1;if(p1)s.p=p1===g.p?"":p1}
+  if(tsp&&!s.tsp&&(mo==="s"||!g.spp.some(x=>x.tsp))){g.spp.forEach(x=>{x.tsp=0});s.tsp=1}   // [v2.8]
   if(JSON.stringify(s)!==b){o.t="u";st.nu++}else{o.t="e";st.nx++}});
+ // [v2.8] espécie-tipo escrita na linha do gênero (ex.: "Biphyllus lunatus (Fabricius, 1787)"): marca a espécie com esse epíteto
+ TS.forEach(([g,t])=>{const w=t.replace(/\(.*$/,"").trim().split(/\s+/),ep=w.length>1&&nz(w[0])===nz(g.n)?w[1]:w.length>1&&/^[A-ZÀ-Ý][a-zà-ÿ]{0,2}\.$/.test(w[0])?w[1]:w[0],s=g.spp.find(x=>epN(x.n)===epN(ep));
+  if(s&&!s.tsp&&(mo==="s"||!g.spp.some(x=>x.tsp))){g.spp.forEach(x=>{x.tsp=0});s.tsp=1}});
  return{st,out}}
 const plSim=P=>plDo(JSON.parse(JSON.stringify({f:S.f})),P);
 
-// ===== TELA PLANILHAS (menu ⋮) =====
+// ===== TELA PLANILHAS (aba Mais) =====
 const PLT={n:"nova",e:"já existe",u:"",g:"gênero novo",G:"gênero",i:"ignorada",r:"repetida"};
 function vPla(){if(V.pl)return plPrev(V.pl);
  const FS=S.f.filter(f=>f.g.length),nG=FS.reduce((n,f)=>n+f.g.length,0);
@@ -153,7 +160,7 @@ function vPla(){if(V.pl)return plPrev(V.pl);
  +`<div class="grp">Importar</div><div class="card kbox"><p style="margin-top:0">Escolha um arquivo do Excel (.xlsx) ou CSV, ou cole as linhas copiadas da planilha. A primeira linha deve ter os nomes das colunas. Antes de importar aparece uma prévia: nada muda até você confirmar, e dá para desfazer depois.</p>`
  +`<label class="pri kfile">Escolher arquivo (.xlsx ou .csv)<input type="file" id="plf" accept=".xlsx,.csv,.tsv,.txt"></label>`
  +`<details class="lg pls"><summary>Ou colar da planilha</summary><textarea id="plt" placeholder="Na planilha, selecione as células (com a linha dos nomes das colunas), copie e cole aqui"></textarea><div class="tools"><button class="sec" data-a="plp">Ver prévia</button></div></details>`
- +`<details class="lg pls"><summary>Colunas que o app reconhece</summary><p class="note"><b>Família</b>, <b>Subfamília</b>, <b>Tribo</b>, <b>Subtribo</b> e <b>Grupo de gêneros</b>: onde fica o gênero (o que não existir é criado).<br><b>Gênero</b> (a única obrigatória), <b>Autor do gênero</b> e <b>Ano do gênero</b>.<br><b>Espécie</b> (só o epíteto ou o nome completo; vazia = linha só com dados do gênero), <b>Autor</b>, <b>Ano</b> e <b>Nova combinação</b> (sim/não; autor entre parênteses também vale).<br><b>Situação</b> (Potencial, Planejado, Em andamento, Pausado, Concluído, Apenas dados), <b>Prioridade</b> (Muito alta a Muito baixa), <b>Tipo de estudo</b> e <b>Acesso ao material</b>.<br><b>Distribuição</b> (áreas separadas por ;), <b>Localidade-tipo</b>, <b>Tipo primário</b> (Holótipo, Lectótipo, Neótipo, Síntipos), <b>Depositário</b> e <b>Notas</b>.<br>Os nomes não precisam ser exatos (sem acento, em inglês...): na prévia dá para escolher o que é cada coluna. Colunas que não estão na lista são ignoradas.</p></details>`
+ +`<details class="lg pls"><summary>Colunas que o app reconhece</summary><p class="note"><b>Família</b>, <b>Subfamília</b>, <b>Tribo</b>, <b>Subtribo</b> e <b>Grupo de gêneros</b>: onde fica o gênero (o que não existir é criado).<br><b>Gênero</b> (a única obrigatória), <b>Autor do gênero</b> e <b>Ano do gênero</b>.<br><b>Espécie</b> (só o epíteto ou o nome completo; vazia = linha só com dados do gênero), <b>Autor</b>, <b>Ano</b> e <b>Nova combinação</b> (sim/não; autor entre parênteses também vale).<br><b>Espécie-tipo</b> (sim na linha da espécie, ou o nome da espécie na linha do gênero).<br><b>Situação</b> (Potencial, Planejado, Em andamento, Pausado, Concluído, Apenas dados), <b>Prioridade</b> (Muito alta a Muito baixa), <b>Tipo de estudo</b> (inclusive Por imagens) e <b>Acesso ao material</b> (Exemplares disponíveis ou, para material indisponível, Só imagens da internet, Só fotografias, Só literatura).<br><b>Distribuição</b> (áreas separadas por ;), <b>Localidade-tipo</b>, <b>Tipo primário</b> (Holótipo, Lectótipo, Neótipo, Síntipos), <b>Depositário</b> e <b>Notas</b>.<br>Os nomes não precisam ser exatos (sem acento, em inglês...): na prévia dá para escolher o que é cada coluna. Colunas que não estão na lista são ignoradas.</p></details>`
  +`<div class="tools"><button class="sec" data-a="plmd">Baixar planilha modelo</button></div></div>`
  +`<div class="grp">Exportar</div><div class="card kbox">`+(nG?`<p style="margin-top:0">Os gêneros e espécies do app numa planilha: uma linha para cada gênero (com os dados dele) e uma para cada espécie. Na espécie, situação e prioridade em branco = igual ao gênero. O arquivo pode ser editado e importado de volta.</p>${FS.length>1?`<label class="kl">Família<select id="plxf"><option value="">Todas as famílias</option>${FS.map(f=>`<option value="${f.id}">${esc(f.n)}</option>`).join("")}</select></label>`:""}<div class="tools" style="flex-wrap:wrap"><button class="pri" data-a="plx">Baixar planilha (.xlsx)</button><button class="sec" data-a="plcp">Copiar como tabela</button></div><p class="note" style="margin:0">“Copiar como tabela”: depois é só colar no Excel ou no Google Planilhas.</p>`:`<p class="note" style="margin:0">Ainda não há gêneros no app.</p>`)+`</div>`}
 // prévia: colunas, opções, resumo e as primeiras linhas
@@ -179,13 +186,13 @@ function plPrev(P){const{H,D,hr}=plRows(P),{st,out}=plSim(P),fams=S.f.map(f=>f.n
  return h+`<div class="tools"><button class="pri" data-a="pli"${n?"":" disabled"}>${n?"Importar":"Nada para importar"}</button><button class="sec" data-a="plq">Cancelar</button></div><p class="note">Depois de importar, o aviso no pé da tela tem o botão Desfazer.</p>`}
 
 // ===== EXPORTAR =====
-const PLX=[["fam","Família"]].concat(PRK,[["gen","Gênero"],["gau","Autor do gênero"],["gan","Ano do gênero"],["sp","Espécie"],["au","Autor"],["an","Ano"],["cn","Nova combinação"],["st","Situação"],["p","Prioridade"],["tp","Tipo de estudo"],["ac","Acesso ao material"],["dist","Distribuição"],["lt","Localidade-tipo"],["ty","Tipo primário"],["dep","Depositário"],["nt","Notas"]]);
+const PLX=[["fam","Família"]].concat(PRK,[["gen","Gênero"],["gau","Autor do gênero"],["gan","Ano do gênero"],["sp","Espécie"],["au","Autor"],["an","Ano"],["cn","Nova combinação"],["tsp","Espécie-tipo"],["st","Situação"],["p","Prioridade"],["tp","Tipo de estudo"],["ac","Acesso ao material"],["dist","Distribuição"],["lt","Localidade-tipo"],["ty","Tipo primário"],["dep","Depositário"],["nt","Notas"]]);
 function plTab(fid){const F=S.f.filter(f=>!fid||f.id===fid),rk=PRK.filter(([k,r])=>F.some(f=>f.g.some(g=>{let x=g.gr&&grById(f,g.gr),n=0;while(x&&n++<12){if(x.r===r)return true;x=x.pa?grById(f,x.pa):null}return false})));
  const C=PLX.filter(([k])=>!PRK.some(x=>x[0]===k)||rk.some(x=>x[0]===k)),rows=[];
  F.forEach(f=>f.g.forEach(g=>{const ch={};let x=g.gr&&grById(f,g.gr),n=0;while(x&&n++<12){ch[x.r]=ch[x.r]||x.n;x=x.pa?grById(f,x.pa):null}
   const b={fam:f.n,gen:g.n,gau:g.au||"",gan:g.an||""};PRK.forEach(([k,r])=>{b[k]=ch[r]||""});
   rows.push(Object.assign({},b,{st:g.st,p:g.p||"",dist:g.dist||"",nt:g.nt||""}));
-  g.spp.forEach(s=>{const t=s.ty||{L:[]};rows.push(Object.assign({},b,{sp:s.n,au:s.au||"",an:s.an||"",cn:s.cn?"sim":"",st:s.st||"",p:s.p||"",tp:s.tp&&s.tp!==TPO[0][0]?tpL(s.tp):"",ac:s.ac?acL(s.ac):"",dist:s.dist||"",lt:t.lt||"",ty:t.pr||"",dep:uniqA((t.L||[]).filter(r=>r.r==="p").map(r=>r.dep).filter(Boolean)).join(", "),nt:s.nt||""}))})}));
+  g.spp.forEach(s=>{const t=s.ty||{L:[]};rows.push(Object.assign({},b,{sp:s.n,au:s.au||"",an:s.an||"",cn:s.cn?"sim":"",tsp:s.tsp?"sim":"",st:s.st||"",p:s.p||"",tp:s.tp&&s.tp!==TPO[0][0]?tpL(s.tp):"",ac:s.ac?acL(s.ac):"",dist:s.dist||"",lt:t.lt||"",ty:t.pr||"",dep:uniqA((t.L||[]).filter(r=>r.r==="p").map(r=>r.dep).filter(Boolean)).join(", "),nt:s.nt||""}))})}));
  return{C,rows}}
 // .xlsx mínimo (zip sem compressão + CRC32): cabeçalho em negrito e congelado, anos como número
 let CRCT=null;
@@ -207,7 +214,7 @@ function xlsx(sheets){const NS='xmlns="http://schemas.openxmlformats.org/spreads
   ["xl/_rels/workbook.xml.rels",X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${RNS}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="${RNS}/styles" Target="styles.xml"/></Relationships>`],
   ["xl/styles.xml",X+`<styleSheet ${NS}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]]
   .concat(ws.map((x,i)=>["xl/worksheets/sheet"+(i+1)+".xml",x])))}
-const PLW={fam:16,sfam:16,tri:16,stri:14,ggr:16,gen:16,gau:20,gan:8,sp:18,au:22,an:8,cn:10,st:14,p:12,tp:22,ac:24,dist:30,lt:30,ty:13,dep:14,nt:40};
+const PLW={fam:16,sfam:16,tri:16,stri:14,ggr:16,gen:16,gau:20,gan:8,sp:18,au:22,an:8,cn:10,st:14,p:12,tp:22,ac:24,tsp:12,dist:30,lt:30,ty:13,dep:14,nt:40};
 function plSheet(C,rows){return[C.map(c=>c[1])].concat(rows.map(r=>C.map(([k])=>r[k]||"")))}
 const plNum=C=>C.map((c,i)=>c[0]==="an"||c[0]==="gan"?i:-1).filter(i=>i>=0);
 
@@ -239,6 +246,6 @@ Object.assign(A,{
  plcp(){const sel=$("#plxf"),{C,rows}=plTab(sel?sel.value:"");if(!rows.length)return toast("Nada para copiar");
   copyText(plSheet(C,rows).map(r=>r.map(x=>String(x).replace(/[\t\r\n]+/g," ")).join("\t")).join("\n"),"Tabela copiada: cole no Excel ou no Google Planilhas")},
  // planilha modelo: aba Táxons (só o cabeçalho) e aba Instruções
- plmd(){const C=PLX,I=[["Coluna","O que colocar"],["Família","Nome da família. Sem esta coluna, o app pergunta a família na prévia."],["Subfamília, Tribo, Subtribo, Grupo de gêneros","Opcionais: onde o gênero fica. O que não existir no app é criado."],["Gênero","Obrigatória. Pode ter o autor junto (ex.: Biphyllus Dejean, 1821) se não usar as colunas do autor."],["Autor do gênero / Ano do gênero","Opcionais."],["Espécie","Só o epíteto (punctatus) ou o nome completo. Em branco: a linha traz só dados do gênero (situação, prioridade, distribuição e notas do gênero)."],["Autor / Ano","Autor e ano da espécie. Autor entre parênteses = nova combinação."],["Nova combinação","sim ou em branco."],["Situação","Potencial, Planejado, Em andamento, Pausado, Concluído ou Apenas dados. Na espécie, em branco = igual ao gênero."],["Prioridade","Muito alta, Alta, Média, Baixa ou Muito baixa. Na espécie, em branco = igual ao gênero."],["Tipo de estudo","Dissecção completa, Dissecção parcial ou Morfologia externa."],["Acesso ao material","Exemplares disponíveis, Só imagens do tipo, Só imagens de outros exemplares ou Nenhum (só literatura)."],["Distribuição","Áreas separadas por ponto e vírgula (ex.: Brasil; Argentina)."],["Localidade-tipo","Texto livre."],["Tipo primário","Holótipo, Lectótipo, Neótipo ou Síntipos."],["Depositário","Sigla da coleção do tipo primário (ex.: MZSP)."],["Notas","Texto livre."]];
+ plmd(){const C=PLX,I=[["Coluna","O que colocar"],["Família","Nome da família. Sem esta coluna, o app pergunta a família na prévia."],["Subfamília, Tribo, Subtribo, Grupo de gêneros","Opcionais: onde o gênero fica. O que não existir no app é criado."],["Gênero","Obrigatória. Pode ter o autor junto (ex.: Biphyllus Dejean, 1821) se não usar as colunas do autor."],["Autor do gênero / Ano do gênero","Opcionais."],["Espécie","Só o epíteto (punctatus) ou o nome completo. Em branco: a linha traz só dados do gênero (situação, prioridade, distribuição e notas do gênero)."],["Autor / Ano","Autor e ano da espécie. Autor entre parênteses = nova combinação."],["Nova combinação","sim ou em branco."],["Espécie-tipo","sim na linha da espécie-tipo do gênero (ou, na linha do gênero, o nome da espécie-tipo)."],["Situação","Potencial, Planejado, Em andamento, Pausado, Concluído ou Apenas dados. Na espécie, em branco = igual ao gênero."],["Prioridade","Muito alta, Alta, Média, Baixa ou Muito baixa. Na espécie, em branco = igual ao gênero."],["Tipo de estudo","Dissecção completa, Dissecção parcial, Morfologia externa ou Por imagens."],["Acesso ao material","Exemplares disponíveis ou, quando não há exemplares (material indisponível), Só imagens da internet, Só fotografias ou Só literatura."],["Distribuição","Áreas separadas por ponto e vírgula (ex.: Brasil; Argentina)."],["Localidade-tipo","Texto livre."],["Tipo primário","Holótipo, Lectótipo, Neótipo ou Síntipos."],["Depositário","Sigla da coleção do tipo primário (ex.: MZSP)."],["Notas","Texto livre."]];
   baixar("diario-modelo-planilha.xlsx",xlsx([["Táxons",[C.map(c=>c[1])],C.map(([k])=>PLW[k]||14),[]],["Instruções",I,[34,90],[]]]),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");toast("Modelo baixado")},
 });

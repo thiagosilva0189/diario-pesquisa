@@ -19,10 +19,13 @@
 //   manuscritos.js tela Manuscritos: situação, prazo, atos e pranchas
 //   progresso.js   Relatório de progresso (no Relatório) e Linha do tempo
 //   painel.js      aba Painel: ‼, Hoje, Produção e prazos
-//   agenda.js      abas Agenda e Contagem: calendário, repetições, escala, feriados
+//   agenda.js      aba Agenda: calendário, repetições, escala, feriados e
+//                  contagens regressivas (subaba Contagens)
+//   tarefas.js     aba Tarefas: sequência com datas (arrastar, prazo flexível)
+//                  e a fila de bancada
 //   relatorio.js   Relatório do período (concluídas) e troca para o de progresso
 //   google.js      arquivos .ics e conta Google (Drive e Google Agenda)
-//   menu.js        Configurações, Sobre, Backup, Modelos e Organizar
+//   menu.js        aba Mais, Configurações, Sobre, Backup, Modelos e Organizar
 //   planilha.js    tela Planilhas: importar (com prévia) e exportar a lista de
 //                  táxons em .xlsx, CSV ou texto colado
 //   inicio.js      desenha a tela, abas, cliques, gestos, voltar, tema, figura
@@ -149,10 +152,30 @@
 //       "Andamento por gênero", "Adicionar do modelo" retrátil,
 //       Metendosternito, textos revisados (Sobre o app, ritmo, conta Google,
 //       matrizes, tarefa sem data).
+// v2.8  (29/11) IMAGENS DA INTERNET: habitus, peças e estruturas podem vir da
+//       internet (caixinha azul com globo, botão "+ Da internet", fonte); contam
+//       como busca, não como bancada (fora da fila, do ritmo e da produção; no
+//       calendário à parte, com 🌐). EXEMPLAR-TIPO em cada imagem (holótipo,
+//       parátipo...). MATERIAL INDISPONÍVEL na seção Material (só imagens da
+//       internet, só fotografias ou só literatura) e tipo de estudo "POR
+//       IMAGENS" (seção Estruturas nas imagens). Corrigida a caixinha
+//       "Morfologia externa" das seções da espécie, que não fazia nada.
+//       ESPÉCIE-TIPO do gênero (selo e linha no gênero). Lista de espécies do
+//       gênero numa faixa e bandeja próprias, com a cor da situação na lateral
+//       de cada espécie. MATRIZ COMO ATIVIDADE da espécie e do gênero (vale 1
+//       atividade na %) e PRAZO DA MATRIZ (Agenda, Tarefas, Painel, Google).
+//       Espécie e gênero só ficam CONCLUÍDOS sem pendências (o aviso lista o
+//       que falta). PRAZO FLEXÍVEL nas atividades, na espécie, na matriz, no
+//       manuscrito e na agenda. Aba TAREFAS: sequência de tudo o que tem data,
+//       reorganizada arrastando (as flexíveis trocam as datas entre si; mesmo
+//       dia ao soltar em cima; desfazer) e a fila de bancada. Aba MAIS no lugar
+//       do menu ⋮ (com o resumo de cada tela); Contagens dentro da Agenda; tema
+//       em Configurações › Aparência. Planilhas: coluna Espécie-tipo e os novos
+//       valores de material e tipo de estudo.
 //
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.7";   // mude aqui quando atualizar o app
+const VERSAO="2.8";   // mude aqui quando atualizar o app

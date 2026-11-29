@@ -40,6 +40,22 @@ const mxPct=m=>{const[d,n]=mxCel(m);return n?Math.floor(d/n*100):0};   // 100% s
 function mxChips(s){return S.mx.filter(m=>m.T.some(t=>t.s===s.id)).map(m=>{const t=m.T.find(t=>t.s===s.id);
  if(mxMol(m)){const L=m.mk.map(k=>mcSt(t,k)).filter(c=>c!=="na");return`<button class="chip mx" data-a="mxop" data-i="${m.id}">▦ ${esc(m.n)}: ${L.filter(c=>c==="ok").length}/${L.length} marcadores</button>`}
  return`<button class="chip mx" data-a="mxop" data-i="${m.id}">▦ ${esc(m.n)}: ${mxC(m,t)}/${+m.nc||0}</button>`}).join("")}
+// [v2.8] MATRIZ COMO ATIVIDADE: em cada espécie-terminal vale 1 atividade no andamento (feita quando o terminal fica
+//        completo); o x/y continua no cabeçalho da espécie. No gênero aparece um cartão-resumo, que não conta de novo
+//        (o andamento do gênero já soma o das espécies)
+function mxOf(s){return S.mx.filter(m=>m.T.some(t=>t.s===s.id)).map(m=>({m,t:m.T.find(t=>t.s===s.id)}))}
+function mxDone(m,t){if(mxMol(m)){const L=m.mk.map(k=>mcSt(t,k)).filter(c=>c!=="na");return[L.filter(c=>c==="ok").length,L.length]}return[mxC(m,t),Math.max(0,+m.nc||0)]}
+function mxUnit(s){let d=0,n=0;mxOf(s).forEach(({m,t})=>{const[a,b]=mxDone(m,t);if(!b)return;n++;if(a>=b)d++});return[d,n]}
+const mxOpenN=s=>{const[d,n]=mxUnit(s);return n-d};
+// [v2.8] etiquetas do prazo da matriz (↔ = prazo flexível)
+const mxPz=m=>m.pz?`<span class="chip ${m.pz<today()&&mxPct(m)<100?"red":"blue"}">📅 ${fmt(m.pz)}</span>${m.fx?'<span class="chip fxc" title="Prazo flexível">↔ flexível</span>':""}`:"";
+// cartões da matriz nas atividades da espécie e do gênero · k = situação (0 a fazer, 1 em execução, 2 concluída)
+function mxCards(o){const R=[];
+ if(o.parts)mxOf(o).forEach(({m,t})=>{const[a,b]=mxDone(m,t);if(!b)return;const k=a>=b?2:a>0?1:0,mol=mxMol(m);
+  R.push({k,h:`<div class="task mxk s${k}" data-a="${mol?"mxop":"mxt"}" data-i="${mol?m.id:m.id+"|"+t.id}"><div class="r"><span class="st k${k}"></span><div class="g1"><b>${mol?"Marcadores da matriz":"Codificar na matriz"} «${esc(m.n)}»</b><div><span class="chip">${mol?"Matriz molecular":"Matriz de caracteres"}</span><span class="chip mx">▦ ${a}/${b} ${mol?"marcadores":"caracteres"}</span>${mxPz(m)}</div>${pgb(a,b)}</div><span class="ic mxgo">›</span></div></div>`})});
+ else if(o.spp)S.mx.forEach(m=>{const L=m.T.filter(t=>o.spp.some(s=>s.id===t.s));if(!L.length)return;let a=0,b=0,c=0;L.forEach(t=>{const[x,y]=mxDone(m,t);a+=x;b+=y;if(y&&x>=y)c++});if(!b)return;const k=c===L.length?2:a>0?1:0;
+  R.push({k,h:`<div class="task mxk s${k}" data-a="mxop" data-i="${m.id}"><div class="r"><span class="st k${k}"></span><div class="g1"><b>Matriz «${esc(m.n)}»</b><div><span class="chip">${mxMol(m)?"Matriz molecular":"Matriz de caracteres"}</span><span class="chip mx">▦ ${c}/${L.length} ${L.length===1?"espécie completa":"espécies completas"}</span>${mxPz(m)}</div>${pgb(a,b)}</div><span class="ic mxgo">›</span></div></div>`})});
+ return R}
 // [v2.6] marcadores para acrescentar: os que as espécies da matriz já têm (com quantas) e os da lista de modelos
 function mkSug(m){const C={},add=(k,n)=>{const z=nz(k);if(!z||m.mk.some(x=>nz(x)===z))return;C[z]=C[z]||{k,n:0};C[z].n+=n};
  m.T.forEach(t=>{const x=t.s&&spById(t.s);if(x)x.s.mol.ms.forEach(y=>add(y.m,1))});S.tpl.mk.forEach(k=>add(k,0));
@@ -55,20 +71,20 @@ function mxMolH(m){const n=m.mk.length,SG=mkSug(m).filter(x=>x.n);
   +m.T.map(t=>`<button class="mgn" data-a="mxt" data-i="${m.id}|${t.id}">${mxNome(t)}${t.s?"":' <small class="mut">externo</small>'}</button>`+m.mk.map((k,j)=>{const c=mcSt(t,k);return`<button class="mc ${c}" data-a="mxc" data-i="${m.id}|${t.id}|${j}" title="${esc(k)}: ${MCS[c]}">${mcSym(t,k,c)}</button>`}).join("")).join("")+`</div></div>`;
  return h+`<p class="note">Legenda: ✓ alinhado · S sequenciado · GB sequência do GenBank · P amplificado (PCR) · · previsto, ainda não feito · + marcador ainda não previsto na espécie (toque para prever) · ? não será obtido (fica fora da conta). Toque numa célula para mudar. As células das espécies são os dados moleculares delas: o que mudar aqui muda lá também.</p>`}
 
-// ===== TELA MATRIZES (menu ⋮) =====
+// ===== TELA MATRIZES (aba Mais) =====
 // [v2.5] um cartão por matriz com o progresso em células; aberto mostra cada terminal
 // [v2.6] tipo (morfológica ou molecular), barra fina, observação do terminal e grade da molecular
 function vMx(){
  const top=`<p class="note">Crie uma matriz para cada análise. <b>Morfológica:</b> informe o número de caracteres e, em cada terminal, quantos já foram codificados; o app soma tudo e mostra quanto falta. <b>Molecular:</b> escolha os marcadores; a grade mostra, para cada terminal, se a sequência foi amplificada, sequenciada ou alinhada (nas espécies do app, a grade usa os dados moleculares delas).</p>`;
  if(!S.mx.length)return top+`<div class="empty">Nenhuma matriz ainda. Toque no + para criar.</div>`;
  return top+S.mx.map(m=>{const[d,n]=mxCel(m),op=V.mo===m.id,p=mxPct(m),nc=+m.nc||0,mol=mxMol(m);
-  let h=`<section class="card mxc" data-mx="${m.id}"><div class="fh" data-a="mxo" data-i="${m.id}"><span class="g1"><b>${esc(m.n)}</b><small>${mol?"Molecular · "+pl(m.mk.length,"marcador","marcadores"):"Morfológica · "+pl(nc,"caractere","caracteres")} · ${pl(m.T.length,"terminal","terminais")}</small></span><span>${op?"▾":"▸"}</span></div><div class="mxb">${pgb(d,n)}<small class="pgc">${mol?`${mxN(d)} de ${mxN(n)} sequências alinhadas`:`${mxN(d)} de ${mxN(n)} células codificadas`}</small></div>`;   // [v2.7] barra no estilo do Andamento por gênero
+  let h=`<section class="card mxc" data-mx="${m.id}"><div class="fh" data-a="mxo" data-i="${m.id}"><span class="g1"><b>${esc(m.n)}</b><small>${mol?"Molecular · "+pl(m.mk.length,"marcador","marcadores"):"Morfológica · "+pl(nc,"caractere","caracteres")} · ${pl(m.T.length,"terminal","terminais")}</small></span><span>${op?"▾":"▸"}</span></div><div class="mxb">${pgb(d,n)}<small class="pgc">${mol?`${mxN(d)} de ${mxN(n)} sequências alinhadas`:`${mxN(d)} de ${mxN(n)} células codificadas`}</small>${m.pz?`<div>${mxPz(m).replace("📅 ","📅 Prazo: ")}<span class="chip gray">${rel(m.pz)}</span></div>`:""}</div>`;   // [v2.8] prazo   // [v2.7] barra no estilo do Andamento por gênero
   if(op)h+=`<div class="mxd">`+(mol?mxMolH(m):m.T.map(t=>{const c=mxC(m,t);return`<div class="mxt" data-a="mxt" data-i="${m.id}|${t.id}"><span class="g1">${mxNome(t)}${t.s?"":' <span class="chip gray">grupo externo</span>'}${t.nt?`<small class="mut"> · ${esc(t.nt)}</small>`:""}</span><span class="mxm"><i style="width:${nc?c/nc*100:0}%"></i></span><small>${c}/${nc}</small></div>`}).join("")||`<p class="note">Nenhum terminal. Acrescente as espécies do app e os grupos externos.</p>`)
    +(m.nt?`<p class="note">${esc(m.nt).replace(/\n/g,"<br>")}</p>`:"")
    +`<div class="tools" style="flex-wrap:wrap"><button class="sec" data-a="mxs" data-i="${m.id}">+ Espécie</button><button class="sec" data-a="mxg" data-i="${m.id}">+ Espécies de um gênero</button>${mol?`<button class="sec" data-a="mxm" data-i="${m.id}">+ Espécies com dados moleculares</button>`:""}<button class="sec" data-a="mxx" data-i="${m.id}">+ Grupo externo</button>${mol&&m.mk.length&&m.T.length?`<button class="sec" data-a="mxa" data-i="${m.id}">Copiar tabela de acessos</button>`:""}<button class="sec" data-a="mxe" data-i="${m.id}">Editar matriz</button></div></div>`;
   return h+`</section>`}).join("")}
 // formulário da matriz (o nº de caracteres só vale para a morfológica)
-const mxF=m=>[{k:"tp",l:"Tipo de matriz",t:"sel",o:MXT.map(x=>x[1])},{k:"n",l:"Nome da análise (ex.: Biphyllidae — morfologia)"}].concat(m&&mxMol(m)?[]:[{k:"nc",l:m?"Nº de caracteres":"Nº de caracteres (só na morfológica)",t:"number"}],[{k:"nt",l:"Notas (opcional)",t:"area"}]);
+const mxF=m=>[{k:"tp",l:"Tipo de matriz",t:"sel",o:MXT.map(x=>x[1])},{k:"n",l:"Nome da análise (ex.: Biphyllidae — morfologia)"}].concat(m&&mxMol(m)?[]:[{k:"nc",l:m?"Nº de caracteres":"Nº de caracteres (só na morfológica)",t:"number"}],[{k:"pz",l:"Prazo (vai para a Agenda, para Tarefas e para o Google Agenda)",t:"date"},{k:"pfx",l:"Prazo flexível (pode mudar quando você reorganizar a sequência, na aba Tarefas)",t:"chk",vis:v=>!!v.pz},{k:"nt",l:"Notas (opcional)",t:"area"}]);   // [v2.8] prazo
 const mxTp=l=>(MXT.find(x=>x[1]===l)||MXT[0])[0];
 // [v2.5] abrir uma matriz (a partir da espécie ou do Painel); a seta volta para onde estava
 function openMx(id){const r={tab:V.tab,f:V.f,g:V.g,u:V.u};V.mo=id;go("x");if(r.tab!=="x")V.ret=r;const c=document.querySelector(`[data-mx="${id}"]`);if(c)c.scrollIntoView({block:"start"})}
@@ -95,8 +111,8 @@ function mcFormX(t,k){t.M=t.M||{};t.A=t.A||{};const v0=t.M[k],O=["Ainda não obt
 // ===== AÇÕES DESTA PARTE (botões com data-a="...") =====
 Object.assign(A,{
  // [v2.5] matriz: criar, editar/excluir, abrir/fechar e abrir a partir de outra tela · [v2.6] tipo
- addMx(){form("Nova matriz",mxF(),{tp:MXT[0][1]},v=>{if(!v.n)return toast("Informe o nome");const m={id:uid(),tp:mxTp(v.tp),n:v.n,nc:Math.max(0,+v.nc||0),T:[],mk:[],nt:v.nt};S.mx.push(m);V.mo=m.id;done()})},
- mxe(el){const m=mxById(el.dataset.i);if(!m)return;form("Editar matriz",mxF(m),{tp:(MXT.find(x=>x[0]===m.tp)||MXT[0])[1],n:m.n,nc:String(m.nc||""),nt:m.nt},v=>{if(!v.n)return toast("Informe o nome");Object.assign(m,{tp:mxTp(v.tp),n:v.n,nt:v.nt});if(v.nc!==undefined)m.nc=Math.max(0,+v.nc||0);done()},()=>conf("Excluir a matriz "+m.n+"?","Excluir",()=>rm("Matriz excluída",()=>{S.mx=S.mx.filter(x=>x!==m)})))},
+ addMx(){form("Nova matriz",mxF(),{tp:MXT[0][1]},v=>{if(!v.n)return toast("Informe o nome");const m={id:uid(),tp:mxTp(v.tp),n:v.n,nc:Math.max(0,+v.nc||0),T:[],mk:[],nt:v.nt,pz:v.pz,fx:v.pz&&v.pfx?1:0};S.mx.push(m);V.mo=m.id;done()})},
+ mxe(el){const m=mxById(el.dataset.i);if(!m)return;form("Editar matriz",mxF(m),{tp:(MXT.find(x=>x[0]===m.tp)||MXT[0])[1],n:m.n,nc:String(m.nc||""),nt:m.nt,pz:m.pz||"",pfx:m.fx?"1":""},v=>{if(!v.n)return toast("Informe o nome");Object.assign(m,{tp:mxTp(v.tp),n:v.n,nt:v.nt,pz:v.pz,fx:v.pz&&v.pfx?1:0});if(v.nc!==undefined)m.nc=Math.max(0,+v.nc||0);done()},()=>conf("Excluir a matriz "+m.n+"?","Excluir",()=>rm("Matriz excluída",()=>{S.mx=S.mx.filter(x=>x!==m)})))},
  mxo(el){V.mo=V.mo===el.dataset.i?null:el.dataset.i;render()},
  mxop(el){openMx(el.dataset.i)},
  // [v2.5] terminais: uma espécie, todas as de um gênero, grupo externo; tocar no terminal muda o nº codificado
@@ -112,7 +128,7 @@ Object.assign(A,{
  mxx(el){const m=mxById(el.dataset.i);if(!m)return;form("Grupo externo",[{k:"nm",l:"Nome do terminal (ex.: Cryptophagus sp.)"}].concat(mxMol(m)?[]:[{k:"c",l:"Caracteres já codificados (opcional)",t:"number"}]),{},v=>{if(!v.nm)return toast("Informe o nome");m.T.push({id:uid(),s:"",nm:v.nm,c:Math.max(0,+v.c||0)});done()})},
  mxt(el){const[a,b]=el.dataset.i.split("|"),m=mxById(a),t=m&&m.T.find(x=>x.id===b);if(!t)return;const nc=+m.nc||0,mol=mxMol(m),x=t.s&&spById(t.s);
   const F=(t.s?[]:[{k:"nm",l:"Nome do terminal"}]).concat(mol?[]:[{k:"c",l:"Caracteres codificados (de "+nc+")",t:"number"}],[{k:"nt",l:"Observação (opcional; ex.: terminal quimérico, espécime usado)"}]);
-  const ex=(mol?[]:[{l:"Completo ("+nc+")",f:()=>{t.c=nc;done()}}]).concat(x?[{l:"Abrir a espécie",f:()=>{closeM();A.og({dataset:{i:x.f.id+"|"+x.g.id+"|"+x.s.id}})}}]:[]);
+  const ex=(mol?[]:[{l:"Completo ("+nc+")",f:()=>{t.c=nc;done()}}]).concat(x&&V.tab==="x"?[{l:"Abrir a espécie",f:()=>{closeM();A.og({dataset:{i:x.f.id+"|"+x.g.id+"|"+x.s.id}})}}]:[],V.tab!=="x"?[{l:"Abrir a matriz",f:()=>{closeM();openMx(m.id)}}]:[]);   // [v2.8] de dentro da espécie: abrir a matriz
   form(t.s?mxNome(t):"Grupo externo",F,{nm:t.nm,c:String(t.c||0),nt:t.nt},v=>{if(!t.s&&v.nm)t.nm=v.nm;if(!mol)t.c=Math.max(0,+v.c||0);t.nt=v.nt;done()},()=>rm("Terminal removido",()=>{m.T=m.T.filter(x=>x!==t)}),"Remover",ex)},
  // [v2.6] marcadores da molecular: tirar (com desfazer), acrescentar da lista ou outro
  mxk(el){const[a,j]=el.dataset.i.split("|"),m=mxById(a),k=m&&m.mk[+j];if(!k)return;rm(k+" tirado da matriz",()=>{m.mk.splice(+j,1)})},

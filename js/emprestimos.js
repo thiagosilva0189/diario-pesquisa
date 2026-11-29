@@ -34,26 +34,39 @@ function loChips(s,full){if(!S.cfg.slo||!s.lo.length)return"";
  if(full)h+=[...new Set(E.map(l=>l.e))].map(id=>{const e=empById(id),z=empPrazo(e);return`<button class="chip emp${z?" "+z:""}" data-a="emo" data-i="${id}">${esc((e&&e.inst)||"Empréstimo")}: ${esc(exTxt(E.filter(l=>l.e===id)))}${e&&e.dd?" · até "+fmt(e.dd):""}</button>`}).join("");
  else if(E.length){const z=E.map(l=>empPrazo(empById(l.e)));h+=`<span class="chip emp${z.includes("late")?" late":z.includes("soon")?" soon":""}">Empréstimo: ${esc(exTxt(E))}</span>`}
  return h}
-function loSum(s){if(!s.lo.length)return"não informado";const P=s.lo.filter(l=>l.o!=="e"),E=s.lo.filter(l=>l.o==="e");
+function loSum(s){if(isMI(s))return"indisponível · "+esc(acL(s.ac).replace(/^Só /,"só "));if(!s.lo.length)return"não informado";const P=s.lo.filter(l=>l.o!=="e"),E=s.lo.filter(l=>l.o==="e");   // [v2.8] material indisponível
  return esc([P.length?"próprio "+exTxt(P):"",E.length?"empréstimo "+exTxt(E):""].filter(Boolean).join(" · "))}
 // seção "Material": cada lote com a origem; os de empréstimo mostram o prazo de devolução
 function loH(s){
  const h=s.lo.length?`<div class="card lol">${s.lo.map(l=>{const e=l.o==="e"?empById(l.e):null,z=empPrazo(e),dv=e&&e.st===EST[2];
   return`<div class="lor${dv?" mut":""}" data-a="loe" data-i="${l.id}"><span class="chip${l.o==="e"?" emp"+(z?" "+z:""):""}">${l.o==="e"?esc((e&&e.inst)||"Empréstimo"):"Próprio"}</span><span class="g1"><b>${esc(loDesc(l))||"exemplares"}</b>${l.nt?`<small>${esc(l.nt)}</small>`:""}${e?`<small>${dv?"devolvido"+(e.dv?" em "+fmt(e.dv):""):e.dd?"devolver até "+fmt(e.dd)+" ("+rel(e.dd)+")":esc(e.st.toLowerCase())}</small>`:""}</span><b class="note">✎</b></div>`}).join("")}</div>`
-  :`<p class="note">Nenhum material informado. Separe o que é do laboratório do que veio emprestado.</p>`;
- return h+`<div class="tools" style="flex-wrap:wrap"><button class="sec" data-a="loa" data-i="p">+ Material próprio</button><button class="sec" data-a="loa" data-i="e">+ Material de empréstimo</button></div>`}
+  :isMI(s)?`<div class="card lol"><div class="lor mi" data-a="mie"><span class="chip mi">Indisponível</span><span class="g1"><b>${esc(acL(s.ac))}</b>${s.acn?`<small>${esc(s.acn)}</small>`:""}</span><b class="note">✎</b></div></div>`   // [v2.8]
+  :`<p class="note">Nenhum material informado. Separe o que é do laboratório do que veio emprestado, ou marque como indisponível.</p>`;
+ return h+`<div class="tools" style="flex-wrap:wrap"><button class="sec" data-a="loa" data-i="p">+ Material próprio</button><button class="sec" data-a="loa" data-i="e">+ Material de empréstimo</button>${s.lo.length||isMI(s)?"":'<button class="sec" data-a="mie">Material indisponível</button>'}</div>`}
+// [v2.8] MATERIAL INDISPONÍVEL: sem exemplares para estudar; o motivo fica no acesso ao material (ac) e a observação em acn.
+//        Esconde dissecção e dados moleculares (com só literatura, também habitus e morfologia externa); com imagens e
+//        tipo de estudo não definido, ele passa a ser "Por imagens"
+// tirar a marcação (ou chegar material): mostra de novo as seções que ela tinha escondido
+function miOff(s){if(!isMI(s))return;(s.ac==="no"?["hb","dp","me","mo"]:["dp","mo"]).forEach(x=>{if(s.hid)delete s.hid[x]});s.ac="";s.acn=""}
+function miForm(s){const was=isMI(s),O=ACS.filter(x=>MIND.includes(x[0]));
+ form("Material indisponível",[{k:"ac",l:"O que existe desta espécie",t:"pick",o:O.map(x=>[x[0],x[1]])},{k:"acn",l:"Observação (onde estão as imagens, quem enviou as fotos...)",t:"area"},
+  {k:"x",t:"note",l:"Sem exemplares para estudar: a espécie mostra <b>Material indisponível</b>. Dissecção e dados moleculares se escondem (com só literatura, também habitus e morfologia externa); dá para mostrar de novo em Editar espécie › Seções desta espécie. Com imagens e o tipo de estudo ainda não definido, ele passa a ser “Por imagens”."}],
+  {ac:was?s.ac:"iw",acn:s.acn||""},
+  v=>{const k=MIND.includes(v.ac)?v.ac:"iw";if(!was||k!==s.ac){s.hid=s.hid||{};(k==="no"?["hb","dp","me","mo"]:["dp","mo"]).forEach(x=>{s.hid[x]=1;if(s.shw)delete s.shw[x]})}
+   s.ac=k;s.acn=v.acn;if(k!=="no"&&(!s.tp||s.tp===TPO[0][0]))s.tp=IMG;done()},
+  was?()=>{miOff(s);done()}:null,"Tirar a marcação")}
 // janela do lote (nv = novo: só entra na lista ao salvar); um empréstimo novo pode ser cadastrado na hora
 function loForm(s,l,nv){
  const act=S.emp.filter(e=>e.st!==EST[2]||e.id===l.e),labs=act.map(e=>empNome(e)+(e.dd?" · até "+fmt(e.dd):"")),cur=act.findIndex(e=>e.id===l.e);
  form(nv?(l.o==="e"?"Material de empréstimo":"Material próprio"):"Material da espécie",[{k:"o",l:"Origem",t:"sel",o:ORIG},{k:"e",l:"Empréstimo (se a origem for empréstimo)",t:"sel",o:labs.concat([NOVO_EMP])},{k:"n",l:"Nº de exemplares",t:"number"},{k:"sx",l:"Sexo",t:"sel",o:SEXO},{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo, localidade)",t:"area"}],
   {o:ORIG[l.o==="e"?1:0],e:cur>=0?labs[cur]:labs[0]||NOVO_EMP,n:l.n,sx:l.sx||SEXO[0],nt:l.nt},
-  v=>{const fin=eid=>{Object.assign(l,{o:v.o===ORIG[1]?"e":"p",e:v.o===ORIG[1]?eid:"",n:v.n,sx:v.sx,nt:v.nt});if(nv)s.lo.push(l);done()};
+  v=>{const fin=eid=>{Object.assign(l,{o:v.o===ORIG[1]?"e":"p",e:v.o===ORIG[1]?eid:"",n:v.n,sx:v.sx,nt:v.nt});if(nv){s.lo.push(l);miOff(s)}done()};   // [v2.8] com material, deixa de ser indisponível
    if(v.o!==ORIG[1])return fin("");
    const i=labs.indexOf(v.e);if(i>=0)return fin(act[i].id);
    empForm({id:uid(),st:EST[1],dr:today(),av:30,pr:[]},e=>fin(e.id),1)},   // "+ Novo empréstimo": cadastra e depois guarda o lote
   nv?null:()=>rm("Material removido",()=>{s.lo=s.lo.filter(y=>y!==l)}))}
 
-// ===== EMPRÉSTIMO: formulário e tela (menu ⋮) =====
+// ===== EMPRÉSTIMO: formulário e tela (aba Mais) =====
 // [v2.5] then = o que fazer depois de salvar (usado ao cadastrar um empréstimo de dentro da espécie)
 function empForm(e,then,nv){
  form(nv?"Novo empréstimo":"Editar empréstimo",[{k:"inst",l:"Instituição / coleção (sigla, ex.: MZSP, NHMUK)"},{k:"cur",l:"Curador(a) ou contato"},{k:"num",l:"Nº do empréstimo ou do processo (opcional)"},{k:"st",l:"Situação",t:"sel",o:EST},{k:"dp",l:"Data do pedido",t:"date"},{k:"dr",l:"Data de recebimento",t:"date"},{k:"dd",l:"Prazo de devolução",t:"date"},{k:"dv",l:"Data da devolução",t:"date"},{k:"av",l:"Avisar quantos dias antes do prazo (no Google Agenda, no máximo 28)",t:"number"},{k:"nt",l:"Observações (material, tipos, condições do empréstimo)",t:"area"}],
@@ -91,6 +104,8 @@ Object.assign(A,{
   loForm(s,l,1)},
  loe(el){const s=own(),l=s&&s.lo&&s.lo.find(x=>x.id===el.dataset.i);if(l)loForm(s,l)},
  emo(el){openEmp(el.dataset.i)},
+ // [v2.8] marcar (ou editar) o material indisponível
+ mie(){const s=own();if(s&&s.lo)miForm(s)},
  // [v2.5] tela Empréstimos: abrir/fechar cartão, criar, editar, recebido, devolvido, prorrogação e exemplares
  eop(el){V.eo=V.eo===el.dataset.i?null:el.dataset.i;render()},
  addEmp(){empForm({id:uid(),st:EST[0],dp:today(),av:30,pr:[]},null,1)},
@@ -102,5 +117,5 @@ Object.assign(A,{
  epe(el){const[a,b]=el.dataset.i.split("|"),e=empById(a),p=e&&e.pr.find(x=>x.id===b);if(!p)return;const last=e.pr[e.pr.length-1]===p;   // a última prorrogação manda no prazo
   form("Prorrogação",[{k:"nd",l:"Novo prazo de devolução",t:"date"},{k:"d",l:"Data em que foi pedida ou concedida",t:"date"},{k:"nt",l:"Observação (opcional)",t:"area"}],{nd:p.nd,d:p.d,nt:p.nt},v=>{if(!v.nd)return toast("Informe o novo prazo");Object.assign(p,{nd:v.nd,d:v.d,nt:v.nt});if(last)e.dd=v.nd;done()},()=>rm("Prorrogação removida",()=>{e.pr=e.pr.filter(x=>x!==p);if(last&&p.ant)e.dd=p.ant}))},
  els(el){const e=empById(el.dataset.i),L=spAll();if(!e)return;if(!L.length)return toast("Cadastre a espécie primeiro (aba Grupos)");
-  form("Exemplares — "+esc(empNome(e)),[{k:"sp",l:"Espécie",t:"sel",o:L.map(x=>x.lab)},{k:"n",l:"Nº de exemplares",t:"number"},{k:"sx",l:"Sexo",t:"sel",o:SEXO},{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo)",t:"area"}],{sx:SEXO[0]},v=>{const x=L.find(y=>y.lab===v.sp);if(!x)return;x.s.lo.push({id:uid(),o:"e",e:e.id,n:v.n,sx:v.sx,nt:v.nt});done()})},
+  form("Exemplares — "+esc(empNome(e)),[{k:"sp",l:"Espécie",t:"sel",o:L.map(x=>x.lab)},{k:"n",l:"Nº de exemplares",t:"number"},{k:"sx",l:"Sexo",t:"sel",o:SEXO},{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo)",t:"area"}],{sx:SEXO[0]},v=>{const x=L.find(y=>y.lab===v.sp);if(!x)return;x.s.lo.push({id:uid(),o:"e",e:e.id,n:v.n,sx:v.sx,nt:v.nt});miOff(x.s);done()})},
 });

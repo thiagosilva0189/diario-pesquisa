@@ -30,13 +30,13 @@ const msChips=o=>msOf(o).map(m=>`<button class="chip ms" data-a="msgo" data-i="$
 // tira o manuscrito dos atos e pranchas (ao excluir o manuscrito)
 function unlinkMs(id){S.f.forEach(f=>f.g.forEach(g=>{g.at.forEach(a=>{if(a.ms===id)a.ms=""});g.spp.forEach(s=>{s.at.forEach(a=>{if(a.ms===id)a.ms=""});if(s.ty.ms===id)s.ty.ms=""})}));S.pr.forEach(p=>{if(p.ms===id)p.ms=""})}
 
-// ===== TELA MANUSCRITOS (menu ⋮) =====
+// ===== TELA MANUSCRITOS (aba Mais) =====
 // [v2.6] cartão: indicador de situação, atos e pranchas; aberto mostra datas, referência, atos, pranchas e botões
 function msCard(m){const op=V.wo===m.id,A2=atAll().filter(x=>atMs(x)===m.id),P=S.pr.filter(p=>p.ms===m.id),D=[m.d1,m.d2,m.d3,m.d4],cnt={};
  A2.forEach(x=>{cnt[x.a.c]=(cnt[x.a.c]||0)+1});const dt=m.st>0&&D[m.st-1]?" desde "+fmt(D[m.st-1]):"";
  let h=`<section class="card msc" data-ms="${m.id}"><div class="fh" data-a="mso" data-i="${m.id}"><span class="g1"><b>${esc(m.t)}</b><small>${esc([m.tp,m.rv].filter(Boolean).join(" · "))}${m.tp||m.rv?" · ":""}${MST[m.st].toLowerCase()}${dt}</small></span><span>${op?"▾":"▸"}</span></div>`
  +`<div class="prb"><div class="stp">${MST.map((l,i)=>`<i class="${i<m.st||m.st===4?"ok":i===m.st?"cur":""}"></i>`).join("")}</div><div class="stpl">${["redação","submetido","revisão","aceito","publicado"].map((l,i)=>`<span class="${i===m.st?"cur":""}">${l}</span>`).join("")}</div>`
- +`<div class="prm">${ATO.filter(x=>cnt[x.c]).map(x=>`<span class="chip at">${esc(x.l)}${cnt[x.c]>1?" ×"+cnt[x.c]:""}</span>`).join("")}${P.length?`<span class="chip gray">${pl(P.length,"prancha","pranchas")}</span>`:""}${m.pz&&m.st<1?`<span class="chip ${m.pz<today()?"red":"blue"}">📅 ${fmt(m.pz)}</span>`:""}</div></div>`;
+ +`<div class="prm">${ATO.filter(x=>cnt[x.c]).map(x=>`<span class="chip at">${esc(x.l)}${cnt[x.c]>1?" ×"+cnt[x.c]:""}</span>`).join("")}${P.length?`<span class="chip gray">${pl(P.length,"prancha","pranchas")}</span>`:""}${m.pz&&m.st<1?`<span class="chip ${m.pz<today()?"red":"blue"}">📅 ${fmt(m.pz)}${m.fx?" ↔":""}</span>`:""}</div></div>`;
  if(op)h+=`<div class="prd"><div class="empg">${MST.slice(1).map((l,i)=>`<div><small>${l}</small><span>${D[i]?fmt(D[i]):"—"}</span></div>`).join("")}</div>`
   +(m.ref||m.doi||m.zb?`<p class="note">${esc(m.ref||"")}${m.doi?`<br>DOI: ${esc(m.doi)}`:""}${m.zb?`<br>ZooBank: ${esc(m.zb)}`:""}</p>`:"")
   +(()=>{const T=msTx(m);return`<div class="stl">Táxons associados (${T.length})</div>`+(T.map(x=>`<div class="hj" data-a="og" data-i="${x.f.id}|${x.g.id}|${x.s?x.s.id:""}"><span class="g1">${x.s?spH(x.g,x.s,1):gl(x.g)}</span><small>${x.s?"espécie":"gênero"}</small></div>`).join("")||`<p class="note">Nenhum táxon associado. Toque em Associar táxons para marcar os gêneros e espécies tratados neste manuscrito.</p>`)})()
@@ -52,9 +52,9 @@ function vMs(){const top=`<p class="note">Artigos e capítulos, do rascunho à p
  return top+(A.length?`<div class="grp">Em andamento (${A.length})</div>`+A.map(msCard).join(""):"")+(P.length?`<div class="grp">Publicados (${P.length})</div>`+P.map(msCard).join(""):"")}
 // [v2.6] abrir um manuscrito (a partir da Agenda); a seta volta para onde estava
 function openMs(id){const r={tab:V.tab,f:V.f,g:V.g,u:V.u};V.wo=id;go("w");if(r.tab!=="w")V.ret=r;const c=document.querySelector(`[data-ms="${id}"]`);if(c)c.scrollIntoView({block:"start"})}
-const msF=[{k:"t",l:"Título (curto)"},{k:"tp",l:"Tipo",t:"sel",o:MTP},{k:"rv",l:"Revista, editora ou programa"},{k:"st",l:"Situação",t:"sel",o:MST},{k:"pz",l:"Prazo para submeter ou entregar (vai para a Agenda)",t:"date"},{k:"d1",l:"Submetido em",t:"date"},{k:"d2",l:"Revisão recebida em",t:"date"},{k:"d3",l:"Aceito em",t:"date"},{k:"d4",l:"Publicado em",t:"date"},{k:"ref",l:"Referência completa (depois de publicado)",t:"area"},{k:"doi",l:"DOI"},{k:"zb",l:"LSID da publicação no ZooBank"},{k:"nt",l:"Notas",t:"area"}];
-function msForm(m,nv){form(nv?"Novo manuscrito":"Editar manuscrito",msF,{t:m.t,tp:m.tp||MTP[0],rv:m.rv,st:MST[m.st||0],pz:m.pz,d1:m.d1,d2:m.d2,d3:m.d3,d4:m.d4,ref:m.ref,doi:m.doi,zb:m.zb,nt:m.nt},v=>{if(!v.t)return toast("Informe o título");
- Object.assign(m,{t:v.t,tp:v.tp,rv:v.rv,st:Math.max(0,MST.indexOf(v.st)),pz:v.pz,d1:v.d1,d2:v.d2,d3:v.d3,d4:v.d4,ref:v.ref,doi:v.doi,zb:v.zb,nt:v.nt});
+const msF=[{k:"t",l:"Título (curto)"},{k:"tp",l:"Tipo",t:"sel",o:MTP},{k:"rv",l:"Revista, editora ou programa"},{k:"st",l:"Situação",t:"sel",o:MST},{k:"pz",l:"Prazo para submeter ou entregar (vai para a Agenda)",t:"date"},{k:"pfx",l:"Prazo flexível (pode mudar quando você reorganizar a sequência, na aba Tarefas)",t:"chk",vis:v=>!!v.pz},{k:"d1",l:"Submetido em",t:"date"},{k:"d2",l:"Revisão recebida em",t:"date"},{k:"d3",l:"Aceito em",t:"date"},{k:"d4",l:"Publicado em",t:"date"},{k:"ref",l:"Referência completa (depois de publicado)",t:"area"},{k:"doi",l:"DOI"},{k:"zb",l:"LSID da publicação no ZooBank"},{k:"nt",l:"Notas",t:"area"}];
+function msForm(m,nv){form(nv?"Novo manuscrito":"Editar manuscrito",msF,{t:m.t,tp:m.tp||MTP[0],rv:m.rv,st:MST[m.st||0],pz:m.pz,pfx:m.fx?"1":"",d1:m.d1,d2:m.d2,d3:m.d3,d4:m.d4,ref:m.ref,doi:m.doi,zb:m.zb,nt:m.nt},v=>{if(!v.t)return toast("Informe o título");
+ Object.assign(m,{t:v.t,tp:v.tp,rv:v.rv,st:Math.max(0,MST.indexOf(v.st)),pz:v.pz,fx:v.pz&&v.pfx?1:0,d1:v.d1,d2:v.d2,d3:v.d3,d4:v.d4,ref:v.ref,doi:v.doi,zb:v.zb,nt:v.nt});
  if(m.st>0&&!m["d"+m.st])m["d"+m.st]=today();   // a situação atual sem data: hoje
  if(nv){S.ms.push(m);V.wo=m.id}done()},
  nv?null:()=>{const n=atAll().filter(x=>atMs(x)===m.id).length+S.pr.filter(p=>p.ms===m.id).length;conf("Excluir o manuscrito "+m.t+"?"+(n?" Os atos e as pranchas associados continuam no app, só sem o manuscrito.":""),"Excluir",()=>rm("Manuscrito excluído",()=>{S.ms=S.ms.filter(x=>x!==m);unlinkMs(m.id)}))})}

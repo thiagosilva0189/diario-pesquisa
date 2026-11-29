@@ -949,3 +949,115 @@ button[disabled]{opacity:.5;pointer-events:none}
 :root[data-ui="c"] .fam .gen[data-a="og"]{padding:9px 12px 8px;margin:0 8px 8px}
 :root[data-ui="c"] .pri,:root[data-ui="c"] .sec,:root[data-ui="c"] .dng{min-height:38px;font-size:14px}
 :root[data-ui="c"] .chip{font-size:11.5px;padding:3px 8px}
+
+/* =====================================================================
+   [v2.8] IMAGENS DA INTERNET, ESPÉCIE-TIPO, LISTA DE ESPÉCIES, MATRIZ COMO
+   ATIVIDADE, PRAZO FLEXÍVEL, ABA TAREFAS E ABA MAIS
+   ===================================================================== */
+:root{--i-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.6'/%3E%3Cpath d='M3.6 12h16.8M12 3.4c2.3 2.5 3.5 5.4 3.5 8.6s-1.2 6.1-3.5 8.6c-2.3-2.5-3.5-5.4-3.5-8.6S9.7 5.9 12 3.4z'/%3E%3C/svg%3E")}
+/* subabas no alto das abas Tarefas e Agenda */
+.seg.sub{margin:0 0 12px}
+/* ----- gênero: faixa e bandeja da lista de espécies ----- */
+.splh{position:sticky;top:-16px;z-index:4;display:flex;align-items:center;gap:2px;margin:26px -2px 0;padding:7px 4px 9px 14px;border-radius:14px 14px 0 0;background:linear-gradient(180deg,var(--top2),var(--top1));color:var(--ontop);box-shadow:0 3px 10px rgba(8,25,15,.2)}
+.splh::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--amb),rgba(192,138,42,.35) 45%,transparent 85%)}
+.spt{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font:700 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.spt em{font:italic 600 16px/1.2 var(--serif);letter-spacing:0;text-transform:none}
+.spt b{font:600 11.5px/1.7 var(--mono);letter-spacing:0;background:rgba(255,255,255,.16);border-radius:99px;padding:0 8px}
+.splh .lnk{color:#ecc06a;font-size:13px;padding:6px 7px;white-space:nowrap}
+.spl{margin:0 -2px 8px;padding:10px 7px 2px;background:var(--accb);border:1px solid var(--line2);border-top:0;border-radius:0 0 14px 14px}
+.spl>.card{margin-bottom:9px}
+.spl>.empty{margin:4px 0 10px}
+.grp.gft{margin-top:26px}
+.gtsp>span{display:block;font:600 15px/1.35 var(--serif);margin-top:2px}
+/* cor da situação na lateral da espécie (aberta: só no cabeçalho, o canto de cima) */
+.spc{--stc:var(--acc)}
+.spc.st-gray{--stc:var(--gray)}.spc.st-purple{--stc:var(--purple)}.spc.st-blue{--stc:var(--blue)}.spc.st-orange{--stc:var(--orange)}.spc.st-green{--stc:var(--green)}.spc.st-dad{--stc:var(--line2)}
+.spc>.fh,.spc>.gen{border-left:6px solid var(--stc)}
+.spc.st-dad>.fh,.spc.st-dad>.gen{border-left-style:dashed}
+.spc>.fh{padding-left:10px}
+.spc>.gen{padding-left:12px}
+/* selo da espécie-tipo */
+.tsp{display:inline-block;margin-left:7px;padding:0 7px 0 6px;border-radius:99px;background:var(--ambb);color:var(--ambt);border:1px solid rgba(192,138,42,.55);font:700 9.5px/1.75 var(--sans);letter-spacing:.07em;text-transform:uppercase;vertical-align:3px;white-space:nowrap}
+.tsp::before{content:"★ "}
+/* ----- habitus, peças e estruturas: imagem da internet e exemplar-tipo ----- */
+.hbn{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;border:0;background:none;padding:7px 0;text-align:left;font-size:15px;min-width:0;cursor:pointer;color:var(--ink)}
+.hbn .chip{margin:0;font-size:11px;padding:2px 7px}
+.chip.tpo{background:var(--ambb);color:var(--ambt)}
+.chip.web{background:var(--bluebg);color:var(--blue)}
+.tc.web{border-color:var(--blue);border-style:dashed}
+.tc.web.on{background:var(--blue);border:2px solid var(--blue)}
+.tc.web.on::after{content:"";width:16px;height:16px;border:0;transform:none;background:var(--card);-webkit-mask:var(--i-globe) center/contain no-repeat;mask:var(--i-globe) center/contain no-repeat}
+.tc.nap{border:0;background:none;color:var(--line2);font:600 16px/26px var(--sans);text-align:center;display:block;cursor:default}
+.pnm{display:block;border:0;background:none;padding:4px 4px 4px 0;text-align:left;font-size:inherit;line-height:1.25;min-width:0;overflow-wrap:break-word;cursor:pointer;color:var(--ink)}
+.pg.psub>.pnm{padding-left:12px}.pg.psub>.pnm::before{content:"↳ ";color:var(--mut)}
+.ttag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.6;color:var(--ambt);background:var(--ambb);border-radius:99px;padding:0 6px;margin-left:3px;white-space:nowrap}
+.wtag{font-style:normal;font-size:12px}
+.pg.wrow{background:linear-gradient(90deg,var(--bluebg),transparent 75%)!important}
+.hbadd{margin:6px 0}.hbadd .addsub{margin:0;width:auto;flex:1;min-width:0}.hbadd .sec{min-height:38px;padding:6px 12px;font-size:13.5px;white-space:nowrap}
+/* material indisponível */
+.chip.mi{background:var(--grayb);color:var(--gray);border:1px dashed var(--line2)}
+.lor.mi .chip{max-width:none}
+/* ----- matriz como atividade e prazo flexível ----- */
+.task.mxk{border-left-color:var(--blue);background:linear-gradient(90deg,var(--bluebg),var(--card) 45%);cursor:pointer}
+.task.mxk .pgb{margin:8px 0 0}
+.mxgo{font-size:24px;color:var(--mut)}
+.chip.fxc{background:transparent;border:1px dashed var(--acc2);color:var(--acc)}
+/* aviso dentro da janela: não dá para concluir */
+.fwarn{background:var(--redb);color:var(--red);border-radius:14px;padding:12px 14px;margin:2px 0 14px;font-size:14px;line-height:1.4}
+.fwarn b{display:block;font-size:15px;margin-bottom:4px}
+.fwarn>div{position:relative;padding-left:14px;margin:3px 0}
+.fwarn>div::before{content:"•";position:absolute;left:2px}
+.fwarn small{display:block;margin-top:7px;color:var(--red);font-size:12.5px}
+.fwarn~[data-f="st"] select{border-color:var(--red)}
+/* produção: imagens da internet */
+.note.wst{margin:0 2px 8px}
+/* ----- aba Tarefas: sequência com datas ----- */
+.sqn{margin:0 2px 2px;font-size:13.5px;line-height:1.45}
+.gi svg{width:14px;height:14px;vertical-align:-2px}
+.sqg{display:flex;align-items:baseline;gap:8px;font:700 11.5px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--ambt);margin:18px 2px 8px}
+.sqg small{font:11px var(--mono);letter-spacing:0;text-transform:none;color:var(--mut)}
+.card.sqc{margin-bottom:4px}
+.sqr{position:relative;display:flex;align-items:center;gap:11px;padding:8px 4px 8px 10px;border-top:1px dashed var(--line);min-height:60px;box-shadow:inset 4px 0 0 var(--c,var(--blue));background:var(--card);cursor:pointer}
+.sqr:first-child{border-top:0}
+.sqr.sd{border-top-style:dotted}
+.sqr.sd .sqd{opacity:.6}
+.sqd{flex:none;width:44px;height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px dashed var(--acc2);background:var(--card);margin-left:2px}
+.sqr.fix .sqd{border:1.5px solid var(--line2);background:var(--card2)}
+.sqd b{font:600 19px/1 var(--serif)}
+.sqd small{font:10.5px/1.4 var(--mono);color:var(--mut)}
+.sqr .g1{min-width:0}
+.sqr .g1 b{display:block;font-size:14.5px;font-weight:600;line-height:1.3}
+.sqr .g1 small{display:block;font-size:12px;color:var(--mut);margin-top:1px}
+.sqr .g1 small.was{display:inline-block;margin-top:4px;padding:0 7px;border-radius:6px;background:var(--ambb);color:var(--ambt);font:600 11px/1.6 var(--mono)}
+.sqr.chg .sqd{background:var(--ambb);border:1.5px solid var(--amb)}
+.sqr.chg .sqd b{color:var(--ambt)}
+.sqr.late .sqd b{color:var(--red)}
+.sqr.nd .sqd b{color:var(--mut)}
+.sqh{flex:none;width:38px;height:44px;display:grid;place-items:center;color:var(--mut);cursor:grab;touch-action:none;border-radius:10px}
+.sqh svg{width:20px;height:20px}
+.sqh:active{background:var(--accb);color:var(--acc)}
+.sqk{flex:none;width:38px;display:grid;place-items:center;color:var(--mut);opacity:.8}
+.sqk svg{width:17px;height:17px}
+.sqr.drg{box-shadow:var(--sh2),inset 4px 0 0 var(--c,var(--blue));transform:scale(1.02);border:1px solid var(--line2);border-radius:14px;cursor:grabbing}
+.sqph{border:2px dashed var(--acc);border-radius:12px;background:var(--accb);opacity:.7;margin:3px 4px;transition:opacity .15s}
+.sqph.off{opacity:.2}
+.sqr.jn{background:var(--accb);outline:2px solid var(--acc);outline-offset:-2px}
+.sqr.jn::after{content:"mesmo dia";position:absolute;right:44px;top:5px;font:700 9.5px/1.7 var(--sans);letter-spacing:.07em;text-transform:uppercase;background:var(--acc);color:var(--onacc);padding:0 7px;border-radius:99px}
+/* ----- aba Mais ----- */
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grp+.hub{margin-top:0}
+.hbt{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px 12px 11px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--sh);text-align:left;min-height:100px;font:inherit;color:var(--ink);cursor:pointer}
+.hbt:active{background:var(--card2)}
+.hbt .hbi{width:36px;height:36px;border-radius:11px;background:var(--accb);color:var(--acc);display:grid;place-items:center;margin-bottom:2px}
+.hbt .hbi svg{width:22px;height:22px}
+.hbt b{font:600 15px/1.2 var(--serif)}
+.hbt small{font-size:12px;line-height:1.3;color:var(--mut)}
+.hbt small.wn{color:var(--orange);font-weight:600}
+.hub.mini{grid-template-columns:repeat(3,1fr)}
+.hub.mini.m4{grid-template-columns:repeat(4,1fr)}
+.hub.mini .hbt{min-height:0;align-items:center;text-align:center;padding:11px 4px 10px;gap:4px}
+.hub.mini .hbt .hbi{margin-bottom:0}
+.hub.mini .hbt b{font:600 12.5px/1.2 var(--sans)}
+/* ----- calendário: imagens obtidas da internet (busca) ----- */
+.dot.web{background:none;width:12px;height:12px;margin:0;background:var(--blue);-webkit-mask:var(--i-globe) center/contain no-repeat;mask:var(--i-globe) center/contain no-repeat}
+.cl .dot.web{width:9px;height:9px;margin:0 1px}

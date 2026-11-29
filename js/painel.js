@@ -8,7 +8,8 @@
 // [v2.1] linha de prazo: "em 12 dias · 5 folgas" (ou "atrasado 3 dias") · [v2.7] folgas só com a opção ligada (Configurações › Calendário)
 const dlH=(d,dn)=>{if(!d||dn)return"";const fg=folgas(d);return`<div class="dl${d<today()?" late":""}">${rel(d)}${fg!=null?" · "+pl(fg,"folga","folgas"):""}</div>`};
 // [v1.0] cartão de atividade no Painel · [v1.5] prioridade e prazo · [v1.8] itens da Agenda · [v2.1] linha de prazo e folgas
-const item=x=>`<div class="card gen" style="border-top:0" data-a="${x.ag?"eag":x.u?"ou":"og"}" data-i="${x.ag?x.ag.id:x.u||x.f.id+"|"+x.g.id+"|"+(x.s?x.s.id:"")}"><b>${x.t.xi?'<span class="xib">‼</span> ':""}${esc(x.t.t)}</b><div><span class="chip">${esc(x.t.c)}</span>${x.t.p?`<span class="chip ${pc(x.t.p)}">Prioridade ${esc(x.t.p.toLowerCase())}</span>`:""}${x.t.d?`<span class="chip ${x.t.d<today()?"red":"blue"}">📅 ${fmt(x.t.d)}</span>`:""}</div>${dlH(x.t.d,x.t.s===STAT[2])}<small>${where(x)}</small></div>`;
+// [v2.8] prazo das matrizes (abre a matriz) e ↔ = prazo flexível
+const item=x=>`<div class="card gen" style="border-top:0" data-a="${x.mx?"mxop":x.ag?"eag":x.u?"ou":"og"}" data-i="${x.mx?x.mx.id:x.ag?x.ag.id:x.u||x.f.id+"|"+x.g.id+"|"+(x.s?x.s.id:"")}"><b>${x.t.xi?'<span class="xib">‼</span> ':""}${esc(x.t.t)}</b><div><span class="chip">${esc(x.t.c)}</span>${x.t.p?`<span class="chip ${pc(x.t.p)}">Prioridade ${esc(x.t.p.toLowerCase())}</span>`:""}${x.t.d?`<span class="chip ${x.t.d<today()?"red":"blue"}">📅 ${fmt(x.t.d)}</span>`:""}${x.t.d&&x.t.fx?'<span class="chip fxc" title="Prazo flexível">↔ flexível</span>':""}</div>${dlH(x.t.d,x.t.s===STAT[2])}<small>${where(x)}</small></div>`;
 // [v1.10] subabas do Painel
 const PT=[["x","Em execução"],["p","Prazos"],["g","Potenciais"]];
 // [v1.0] Painel: gêneros por situação, em execução e potenciais · [v1.5] prazos em ordem cronológica + prazo de preparação das espécies
@@ -18,11 +19,12 @@ const PT=[["x","Em execução"],["p","Prazos"],["g","Potenciais"]];
 // [v2.6] cartões Fila de bancada e Ritmo e previsão (bancada.js), entre Hoje e Produção
 function vDash(){
  const T=allT(),G=[];S.f.forEach(f=>f.g.forEach(g=>G.push({f,g})));
- const rp=e=>e.rp&&e.rp.f,ag=S.ag.filter(e=>e.pn).map(e=>({ag:e,t:{t:e.t,c:"Agenda",d:rp(e)?nextOcc(e):e.d,s:rp(e)?STAT[0]:e.s,p:e.p,xi:e.xi}})),prep=[];   // [v2.4] repetição: próxima data
- G.forEach(x=>x.g.spp.forEach(s=>{if(s.d&&prepPend(s)&&spStt(x.g,s)!==DAD)prep.push({f:x.f,g:x.g,s,t:{t:prepName(s),c:s.tp===ME?ME:"Dissecção",d:s.d,s:STAT[0]}})}));   // [v2.3] nome conforme o tipo de estudo
+ const rp=e=>e.rp&&e.rp.f,ag=S.ag.filter(e=>e.pn).map(e=>({ag:e,t:{t:e.t,c:"Agenda",d:rp(e)?nextOcc(e):e.d,s:rp(e)?STAT[0]:e.s,p:e.p,xi:e.xi,fx:e.fx}})),prep=[];
+ const mxp=S.mx.filter(m=>m.pz&&mxPct(m)<100).map(m=>({mx:m,t:{t:"Matriz «"+m.n+"»",c:mxMol(m)?"Matriz molecular":"Matriz de caracteres",d:m.pz,s:STAT[0],fx:m.fx}}));   // [v2.8] prazo das matrizes   // [v2.4] repetição: próxima data
+ G.forEach(x=>x.g.spp.forEach(s=>{if(s.d&&prepPend(s)&&spStt(x.g,s)!==DAD)prep.push({f:x.f,g:x.g,s,t:{t:prepName(s),c:s.tp===ME?ME:s.tp===IMG?"Por imagens":"Dissecção",d:s.d,s:STAT[0],fx:s.dfx}})}));   // [v2.8] por imagens e prazo flexível   // [v2.3] nome conforme o tipo de estudo
  const L={
   x:T.concat(ag).filter(x=>x.t.s===STAT[1]),
-  p:T.concat(prep,ag).filter(x=>x.t.d&&x.t.s!==STAT[2]).sort((a,b)=>a.t.d.localeCompare(b.t.d)),
+  p:T.concat(prep,ag,mxp).filter(x=>x.t.d&&x.t.s!==STAT[2]).sort((a,b)=>a.t.d.localeCompare(b.t.d)),
   g:G.filter(x=>x.g.st==="Potencial").sort((a,b)=>pIdx(a.g.p)-pIdx(b.g.p))
  };
  const pg=x=>`<div class="card gen" style="border-top:0" data-a="og" data-i="${x.f.id}|${x.g.id}"><b>${gl(x.g)}</b> <small>${esc(x.f.n)}</small><div>${x.g.p?`<span class="chip ${pc(x.g.p)}">Prioridade ${esc(x.g.p.toLowerCase())}</span>`:""}</div></div>`;
@@ -58,13 +60,17 @@ function xiH(){const td=today(),L=[];
 // [v2.5] % de células codificadas de cada matriz (até 4; tocar abre a matriz)
 // [v2.7] "Peças em lâmina"; espécies "Apenas dados" não contam na preparação completa
 function prodH(){
- const c={d:0,l:0,i:0,f:0},N={d:0,l:0,i:0,f:0},PL=["Peças dissecadas","Peças em lâmina","Peças ilustradas","Peças fotografadas"];let hb=0,hn=0,sp=0,sok=0,ma=0,mt=0;
+ const c={d:0,l:0,i:0,f:0},N={d:0,l:0,i:0,f:0},PL=["Peças dissecadas","Peças em lâmina","Peças ilustradas","Peças fotografadas"];let hb=0,hn=0,sp=0,sok=0,ma=0,mt=0,wb=0,wn=0;
  S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)!==DAD&&(s.parts.length||s.hab.length||s.me.length)){sp++;if(!prepPend(s))sok++}
-  s.parts.forEach(p=>STEPS.forEach(x=>{const v=p[x[0]];if(!isNA(v)){N[x[0]]++;if(isD(v))c[x[0]]++}}));
-  s.hab.forEach(h=>{if(!isNA(h.x)){hn++;if(isD(h.x))hb++}});
+  // [v2.8] imagem da internet: só a ilustração conta como produção; obter a imagem é busca (contada à parte)
+  const wc=v=>{if(!isNA(v)){wn++;if(isD(v))wb++}};
+  s.parts.forEach(p=>STEPS.forEach(x=>{const v=p[x[0]];if(!isB(p,x[0])){if(x[0]==="f")wc(v);return}if(!isNA(v)){N[x[0]]++;if(isD(v))c[x[0]]++}}));
+  s.me.forEach(p=>{if(p.w)wc(p.f)});
+  s.hab.forEach(h=>{if(h.w)return wc(h.x);if(!isNA(h.x)){hn++;if(isD(h.x))hb++}});
   s.mol.ms.forEach(m=>{if(!isNA(m.l)){mt++;if(isD(m.l))ma++}})})));
  const T=allT(),td=T.filter(x=>x.t.s===STAT[2]).length,tile=(v,t,l)=>`<div><b>${v}<small>/${t}</small></b><span>${l}</span></div>`;
  return`<div class="grp">Produção</div><div class="stats">${STEPS.map((x,i)=>tile(c[x[0]],N[x[0]],PL[i])).join("")}</div><div class="stats${mt?"":" s3"}">${tile(hb,hn,"Habitus fotografados")}${tile(sok,sp,"Espécies com preparação completa")}${mt?tile(ma,mt,"Marcadores alinhados"):""}${tile(td,T.length,"Atividades concluídas")}</div>`
+ +(wn?`<p class="note wst">🌐 Imagens da internet: ${wb} de ${wn} obtidas (buscas: ficam fora da produção de bancada)</p>`:"")
  +(S.mx.length?`<div class="stats s${Math.min(4,S.mx.length)} mxst">${S.mx.slice(0,4).map(m=>`<div data-a="mxop" data-i="${m.id}"><b>${mxPct(m)}<small>%</small></b><span>Matriz ${esc(m.n)}</span></div>`).join("")}</div>`:"");
 }
 

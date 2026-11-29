@@ -68,7 +68,7 @@ const NVS=[
  {k:"zb",l:"Registro no ZooBank (LSID)",z:1}
 ];
 const NVG=[
- {k:"tp",l:"Espécie-tipo designada",a:g=>{const x=(g.at||[]).find(a=>a.c==="etd");return x?x.x||"ato marcado":""}},
+ {k:"tp",l:"Espécie-tipo designada",a:g=>{const x=(g.at||[]).find(a=>a.c==="etd");if(x)return x.x||"ato marcado";const t=(g.spp||[]).find(s=>s.tsp);return t?"espécie-tipo: "+fullSp(g,t):""}},   // [v2.8] também pela espécie marcada como espécie-tipo
  {k:"dg",l:"Diagnose do gênero",sb:["diagnose","diagnosis"]},
  {k:"ds",l:"Descrição do gênero",sb:["descricao","description"]},
  {k:"et",l:"Etimologia",sb:["etimologia","etymology"]},
@@ -93,7 +93,7 @@ function nvH(o){const sp=lvOf(o)==="s";
   if(it.z&&o.nv.lsid)inf=(inf?inf+" · ":"")+"LSID "+esc(o.nv.lsid);
   const ex=it.z?`<button class="ic" data-a="zbl" title="LSID do ZooBank">✎</button>`:it.so&&!x.on?`<button class="lnk" data-a="nvgo">Preencher</button>`:"";
   return`<div class="r nvr">${box}<span class="g1${x.na?" mut":""}"><b>${esc(it.l)}</b>${inf?`<small>${inf}</small>`:""}</span>${ex}</div>`}).join("")}</div>`
- +`<p class="note">${sp?"Holótipo, depositário e localidade-tipo vêm do Material-tipo. ":"A espécie-tipo vem do ato “espécie-tipo designada”. "}Diagnose, descrição${sp?", material examinado":""} e etimologia também ficam feitas ao marcar um subitem com esse nome numa atividade (ex.: Descrição e diagnose)${naLeg()}.</p>`}
+ +`<p class="note">${sp?"Holótipo, depositário e localidade-tipo vêm do Material-tipo. ":"A espécie-tipo vem do ato “espécie-tipo designada” ou da espécie marcada como espécie-tipo. "}Diagnose, descrição${sp?", material examinado":""} e etimologia também ficam feitas ao marcar um subitem com esse nome numa atividade (ex.: Descrição e diagnose)${naLeg()}.</p>`}
 
 // ===== PAINEL: NOVIDADES TAXONÔMICAS =====
 // [v2.5] quantos atos de cada tipo existem; tocar num número mostra os táxons (com o checklist dos novos)

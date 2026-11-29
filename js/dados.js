@@ -28,13 +28,14 @@ const ONLY_G = ["Matriz de caracteres","Análise filogenética"];               
 // [v2.3] MORFOLOGIA EXTERNA: estudo sem dissecção. Etapas de cada estrutura externa:
 const STEPS_ME=[["e","E","Examinada"],["i","I","Ilustrada"],["f","F","Fotografada"]];
 // [v2.3] tipo de estudo da espécie (e padrão do gênero): [valor guardado, texto no formulário]
-const ME="Morfologia externa";
-const TPO=[["Não definida","Não definido"],["Completa","Dissecção completa"],["Parcial","Dissecção parcial"],[ME,"Só morfologia externa (sem dissecção)"]];
+// [v2.8] + "Por imagens": espécie estudada só por imagens (da internet ou fotografias), sem exemplares
+const ME="Morfologia externa",IMG="Imagens";
+const TPO=[["Não definida","Não definido"],["Completa","Dissecção completa"],["Parcial","Dissecção parcial"],[ME,"Só morfologia externa (sem dissecção)"],[IMG,"Por imagens (sem exemplares: internet ou fotografias)"]];
 const tpL=v=>{const o=TPO.find(x=>x[0]===v);return o?o[1]:TPO[0][1]};    // valor → texto
 const tpV=l=>{const o=TPO.find(x=>x[1]===l);return o?o[0]:TPO[0][0]};    // texto → valor
 // [v2.3] nomes que indicam espécie ainda sem nome (sp. 1, sp. nov. A, morfoespécie 3)
 const SPUN=/^(sp(\.|\s|$|\d)|morfoesp)/i;
-const tpChip=v=>v===ME?ME:v==="Completa"||v==="Parcial"?"Dissecção "+v.toLowerCase():"Estudo não definido";
+const tpChip=v=>v===ME?ME:v===IMG?"Estudo por imagens":v==="Completa"||v==="Parcial"?"Dissecção "+v.toLowerCase():"Estudo não definido";
 // [v2.4] CONFIGURAÇÕES padrão: s.. = seções da espécie · sug = sugestões do modelo · na = etapa "não será realizada"
 //        grpv = exibição dos subgrupos · hoje/prod = cartões do Painel · xi = antecedência dos ‼ · fer = feriados
 //        reg = etapas concluídas no calendário · rem = aviso do Google Agenda
@@ -43,7 +44,8 @@ const tpChip=v=>v===ME?ME:v==="Completa"||v==="Parcial"?"Dissecção "+v.toLower
 // [v2.7] fqd = desempate da fila (p prazo, m menos etapas, M mais etapas, a ordem alfabética) · rtm/rtd = previsão pelos dias
 //        trabalhados (a) ou por um nº fixo de dias por semana (f, rtd dias) · fol = folgas da escala junto dos prazos ·
 //        fig = figura do app (grupo de estudo) · ui = interface compacta (c) · gvw = aba Grupos mostra todos (t) ou só os em estudo (e)
-const DCFG={sty:1,sdi:1,shb:1,sdp:1,sme:1,smo:1,sta:1,snt:1,sug:1,na:1,grpv:"lista",hoje:1,prod:1,xi:30,fer:1,reg:1,rem:"900",sat:1,snv:1,slo:1,nvt:1,fila:1,rit:1,tlcd:1,fqd:"p",rtm:"a",rtd:3,fol:0,fig:"col",ui:"",gvw:"t"};
+// [v2.8] regw = buscas de imagens (internet) no calendário
+const DCFG={sty:1,sdi:1,shb:1,sdp:1,sme:1,smo:1,sta:1,snt:1,sug:1,na:1,grpv:"lista",hoje:1,prod:1,xi:30,fer:1,reg:1,rem:"900",sat:1,snv:1,slo:1,nvt:1,fila:1,rit:1,tlcd:1,fqd:"p",rtm:"a",rtd:3,fol:0,fig:"col",ui:"",gvw:"t",regw:1};
 // [v1.2] níveis dos modelos · [v1.3] "Família / geral" e "Todos os níveis"
 const LV = {g:"Só gênero", s:"Só espécie", gs:"Gênero e espécie", f:"Família / geral", gsf:"Todos os níveis"};
 // [v1.5] cores por situação e por prioridade
@@ -130,7 +132,8 @@ const authH=o=>{const a=auth(o);return a?` <span class="au">${esc(a)}</span>`:""
 const pSplit=n=>{const m=String(n).split(/\s*[›>]\s*/);return m.length>1?[m[0],m.slice(1).join(" › ")]:["",String(n)]};
 const pNorm=n=>String(n).split(/\s*[›>]\s*/).map(x=>x.trim()).filter(Boolean).join(" › ");
 // [v2.3] acrescenta a peça logo depois das outras do mesmo grupo (para o grupo ficar junto na tabela)
-function pAdd(list,n){const g=pSplit(n)[0];let k=-1;if(g)list.forEach((p,i)=>{if(pSplit(p.n)[0]===g)k=i});if(k<0)list.push({n});else list.splice(k+1,0,{n})}
+// [v2.8] o = dados extras da linha nova (ex.: {w:1} = imagem da internet); devolve a linha criada
+function pAdd(list,n,o){const g=pSplit(n)[0],x=Object.assign({n},o||{});let k=-1;if(g)list.forEach((p,i)=>{if(pSplit(p.n)[0]===g)k=i});if(k<0)list.push(x);else list.splice(k+1,0,x);return x}
 // [v2.4] estado de uma etapa: data = feita · "na" = não será realizada · vazio = a fazer
 const isNA=v=>v==="na";
 const isD=v=>!!v&&v!=="na";                                          // feita (com ou sem data)
@@ -138,9 +141,11 @@ const isDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);  // tem data
 // [v2.4] próximo estado ao tocar na caixinha: vazio → feita (hoje) → não será realizada (opaca) → vazio
 const nxt=v=>!v?today():isNA(v)?0:(S.cfg.na?"na":0);
 // [v2.4] caixinha de 3 estados (é um botão): a = ação, i = linha, k = etapa, v = valor, lab = nome da etapa
-const tcB=(a,i,k,v,lab)=>`<button class="tc${isNA(v)?" na":isD(v)?" on":""}" data-a="${a}" data-i="${i}|${k}" title="${esc(lab)}${isNA(v)?": não será realizada":isD(v)?": feita"+(isDate(v)?" em "+fmt(v):""):""}" aria-label="${esc(lab)}"></button>`;
+// [v2.8] w = imagem obtida da internet (caixinha azul com globo)
+const tcB=(a,i,k,v,lab,w)=>`<button class="tc${w?" web":""}${isNA(v)?" na":isD(v)?" on":""}" data-a="${a}" data-i="${i}|${k}" title="${esc(lab)}${isNA(v)?": não será realizada":isD(v)?(w?": obtida":": feita")+(isDate(v)?" em "+fmt(v):""):""}" aria-label="${esc(lab)}"></button>`;
 // [v2.4] conta [feitas, que valem]: as "não será realizada" saem da conta
-function cntDN(L,ST){let d=0,n=0;L.forEach(p=>ST.forEach(x=>{const v=p[x[0]];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]}
+// [v2.8] peça com imagem da internet (w): D e L não se aplicam
+function cntDN(L,ST){let d=0,n=0;L.forEach(p=>ST.forEach(x=>{if(p.w&&(x[0]==="d"||x[0]==="l"))return;const v=p[x[0]];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]}
 // [v2.4] distribuição: áreas separadas por ";" ou por linha (ex.: Brasil: SP, RJ; Argentina: Misiones)
 const areas=t=>String(t||"").split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
 function uniqA(L){const r=[],k=new Set();L.forEach(x=>{const z=nz(x);if(!k.has(z)){k.add(z);r.push(x)}});return r}
@@ -208,6 +213,11 @@ function fix(){ // completa dados antigos com os campos novos
  // [v2.7] migração 6: grafia "Metendosternito"; espécie com a mesma situação/prioridade do gênero passa a seguir o gênero
  if(S.v<6){const rn=n=>n==="Metaendosternito"?"Metendosternito":n;S.tpl.parts=S.tpl.parts.map(rn);
   S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{s.parts.forEach(p=>{p.n=rn(p.n)});if(s.st===g.st)s.st="";if(s.p===g.p)s.p=""})));S.v=6}
+ // [v2.8] espécie: seções ligadas à mão (shw) e observação do material indisponível (acn)
+ S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{s.shw=s.shw||{};if(s.acn===undefined)s.acn=""})));
+ // [v2.8] migração 7: "Só imagens do tipo" e "Só imagens de outros exemplares" viram "Só imagens da internet"
+ //        (material indisponível); o detalhe vai para a observação
+ if(S.v<7){S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(s.ac==="ti"||s.ac==="im"){if(!s.acn)s.acn=s.ac==="ti"?"imagens do tipo":"imagens de outros exemplares (não tipo)";s.ac="iw"}})));S.v=7}
 }
 fix();
 // [v1.0] tela atual (aba, família, gênero, busca) · [v1.3] u = atividades da família/gerais
@@ -222,6 +232,7 @@ V.eo=null;V.mo=null;V.nvk="";   // [v2.5] empréstimo e matriz abertos; tipo de 
 // [v2.6] fila escolhida e gênero da fila; prancha, manuscrito e etapa abertos; modo e período do relatório; previsão completa
 V.fq="";V.fqg="";V.po=null;V.wo=null;V.tlo=null;V.rm="p";V.rg="s";V.rto=0;
 V.pl=null;   // [v2.7] planilha lida, à espera da confirmação da importação
+V.tq="s";V.as="cal";V.sqc=null;   // [v2.8] subaba de Tarefas (s sequência, b bancada) e da Agenda (cal, cd); datas que mudaram ao arrastar
 // [v2.0] área que rola (usada pelos gestos de deslizar e pelo arrastar da tela Organizar)
 const pane=$("#app");
 // [v1.0] achar família e gênero · [v1.2] achar espécie · [v2.1] gênero só pelo código (gById)
@@ -254,6 +265,7 @@ function units(o){let d=0,n=o.tasks.length;d+=o.tasks.filter(t=>t.s===STAT[2]).l
  if(o.parts){if(secOn(o,"dp"))add(cntDN(o.parts,STEPS));if(secOn(o,"hb"))add(cntDN(o.hab,[["x"]]))}
  if(o.me&&secOn(o,"me"))add(cntDN(o.me,STEPS_ME));   // [v2.3] estruturas da morfologia externa
  if(o.mol&&secOn(o,"mo")&&(o.mol.ms.length||o.mol.a||o.mol.e)){add(cntDN([o.mol],MOLA));o.mol.ms.forEach(m=>add(cntDN([m],m.g?[["l"]]:MOLST)))}   // [v2.4] dados moleculares (só quando começaram a ser usados)
+ if(o.parts&&typeof mxUnit==="function")add(mxUnit(o));   // [v2.8] cada matriz em que a espécie é terminal vale 1 atividade
  if(o.spp)o.spp.forEach(s=>{const u=units(s);d+=u[0];n+=u[1]});return[d,n]}
 // [v2.7] barra lisa com a % à direita (igual à do "Andamento por gênero") e "x de y itens" embaixo
 const pgb=(d,n)=>{const p=n?Math.floor(d/n*100):0;return`<div class="pgb"><div class="mb"><span style="width:${n?d/n*100:0}%"></span></div><small>${p}%</small></div>`};
@@ -274,6 +286,10 @@ function form(title,fields,vals,ok,del,dl,ex){   // [v2.4] ex = botões extras [
 // [v2.7] mostra/esconde os campos que dependem de outros (ex.: sem prioridade em "Apenas dados")
 function fvis(){if(!cb||!cb.F)return;const v=vals();cb.F.forEach(f=>{if(!f.vis)return;const el=$(`#modal [data-f="${f.k}"]`);if(el)el.hidden=!f.vis(v)})}
 const closeM=()=>{$("#modal").classList.remove("on");cb=null;syncHist()};
+// [v2.8] aviso dentro da janela (antes do campo Situação): o que impede marcar como Concluído
+function pendWarn(P){let w=$("#modal .fwarn");if(!w){w=document.createElement("div");w.className="fwarn";const f=$('#modal [data-f="st"]')||$("#modal .sheet h3");f.parentNode.insertBefore(w,f)}
+ w.innerHTML=`<b>Ainda não dá para concluir</b>${P.map(x=>`<div>${esc(x)}</div>`).join("")}<small>Conclua o que falta ou marque como “não será realizada” (2º toque na caixinha). Depois é só salvar de novo.</small>`;
+ w.scrollIntoView({block:"nearest"})}
 const vals=()=>{const o={};document.querySelectorAll("#modal [name]").forEach(e=>o[e.name]=e.type==="checkbox"?(e.checked?"1":""):e.value.trim());return o};   // [v2.3] caixinha marcada = "1"
 const done=()=>{fix();save();closeM();render()}; // fix() garante que itens novos tenham todos os campos
 // [v1.0] tocar fora da janela de formulário fecha a janela
@@ -308,7 +324,7 @@ const A={
  // [v1.0] botões da janela de formulário
  ok(){if(cb)cb.ok(vals())},cancel:closeM,del(){if(cb&&cb.del)cb.del()},
  // [v2.1] desfazer a última exclusão
- undo(){if(!UNDO)return;S=JSON.parse(UNDO);S.t=Date.now();UNDO=null;V.kres=null;fix();persist();render();toast("Desfeito");if(SY.on)syncLater()},   // [v2.3] conta como mudança (para sincronizar)
+ undo(){if(!UNDO)return;S=JSON.parse(UNDO);S.t=Date.now();UNDO=null;V.kres=null;V.sqc=null;fix();persist();render();toast("Desfeito");if(SY.on)syncLater()},   // [v2.3] conta como mudança (para sincronizar)
  // [v2.4] botões extras das janelas (ex.: "Pular só este dia" numa repetição)
  fx(el){const x=cb&&cb.fx&&cb.fx[+el.dataset.i];if(x)x.f()},
  // [v2.7] escolher uma pílula no formulário (ex.: prioridade)

@@ -15,6 +15,10 @@ const FQ=[["d","Dissecar"],["l","Lâmina"],["i","Ilustrar"],["f","Fotografar"],[
 const FQV={d:"dissecada",l:"lâmina montada",i:"ilustrada",f:"fotografada",e:"examinada",x:"fotografado"};
 // [v2.7] a situação da espécie pode vir do gênero; "Apenas dados" também fica de fora
 const filaOn=(g,s)=>{const t=spStt(g,s);return t!=="Pausado"&&t!=="Concluído"&&t!==DAD};   // espécies pausadas, concluídas ou só com dados ficam de fora
+// [v2.8] é etapa de bancada? Numa imagem da internet (w) só examinar e ilustrar são trabalho seu: obter a imagem (🌐) é
+//        busca, e D e L nem se aplicam. cntB = cntDN só com as etapas de bancada
+const isB=(p,k)=>!p.w||k==="i"||k==="e";
+const cntB=(L,ST)=>{let d=0,n=0;L.forEach(p=>ST.forEach(x=>{if(!isB(p,x[0]))return;const v=p[x[0]];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]};
 // [v2.7] desempate (escolhido na tela da fila): prazo, menos itens, mais itens ou ordem alfabética
 const FQD=[["p","Prazo"],["m","Menos itens"],["M","Mais itens"],["a","Nome (A–Z)"]];
 const PIN='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 3.5 20.5 8.5 18.7 9.4 15.6 12.5 15.9 16.3 14.3 17.9 10.8 14.4 5.6 19.6 4.4 18.4 9.6 13.2 6.1 9.7 7.7 8.1 11.5 8.4 14.6 5.3z"/></svg>';
@@ -27,17 +31,19 @@ function fqCmp(a,b){const k=S.cfg.fqd||"p",dz=x=>x.s.d||"9999",nm=x=>nz(fullSp(x
 function filaItems(q,gid){const R=[];
  S.f.forEach(f=>f.g.forEach(g=>{if(gid&&gid!==g.id)return;g.spp.forEach(s=>{if(!filaOn(g,s))return;const L=[];
   if(secOn(s,"dp"))s.parts.forEach((p,i)=>{
+   if(p.w){if(q==="i"&&isD(p.f)&&!p.i)L.push({a:"parts",i,k:"i",n:p.n+" 🌐",pv:isDate(p.f)?p.f:""});return}   // [v2.8] imagem da internet: ilustrar depois de obtida
    if(q==="d"&&!p.d)L.push({a:"parts",i,k:"d",n:p.n,pv:""});
    if(q==="l"&&isD(p.d)&&!p.l)L.push({a:"parts",i,k:"l",n:p.n,pv:p.d});
    if((q==="i"||q==="f")&&isD(p.d)&&p.l&&!p[q])L.push({a:"parts",i,k:q,n:p.n,pv:isDate(p.l)?p.l:p.d})});   // ilustrar/fotografar: depois da lâmina (ou "não será montada")
   if(secOn(s,"me"))s.me.forEach((p,i)=>{
+   if(p.w){const n=p.n+" (estrutura) 🌐";if(q==="e"&&isD(p.f)&&!p.e)L.push({a:"me",i,k:"e",n,pv:isDate(p.f)?p.f:""});if(q==="i"&&isD(p.e)&&!p.i)L.push({a:"me",i,k:"i",n,pv:isDate(p.e)?p.e:""});return}   // [v2.8] na imagem obtida: examinar, depois ilustrar
    if(q==="e"&&!p.e)L.push({a:"me",i,k:"e",n:p.n,pv:""});
    if((q==="i"||q==="f")&&isD(p.e)&&!p[q])L.push({a:"me",i,k:q,n:p.n+" (estrutura)",pv:p.e})});
-  if(secOn(s,"hb")&&q==="h")s.hab.forEach((h,i)=>{if(!h.x)L.push({a:"hab",i,k:"x",n:"Habitus "+h.n.toLowerCase(),pv:""})});
+  if(secOn(s,"hb")&&q==="h")s.hab.forEach((h,i)=>{if(!h.x&&!h.w)L.push({a:"hab",i,k:"x",n:"Habitus "+h.n.toLowerCase(),pv:""})});
   if(L.length)R.push({f,g,s,L})})}));
  return R.sort(fqCmp)}
 const filaN=(q,gid)=>filaItems(q,gid).reduce((n,x)=>n+x.L.length,0);
-// [v2.6] tela Fila de bancada (menu ⋮ e Painel): escolhe a fila, filtra por gênero e marca direto
+// [v2.6] tela Fila de bancada (aba Tarefas › Bancada [v2.8] e Painel): escolhe a fila, filtra por gênero e marca direto
 function vFila(){const C={};FQ.forEach(([k])=>{C[k]=filaN(k,V.fqg)});
  const q=FQ.some(([k])=>k===V.fq)?V.fq:(FQ.find(([k])=>C[k])||FQ[0])[0];V.fq=q;
  const G=[];S.f.forEach(f=>f.g.forEach(g=>{if(g.spp.some(s=>filaOn(g,s)))G.push(g)}));
@@ -47,7 +53,7 @@ function vFila(){const C={};FQ.forEach(([k])=>{C[k]=filaN(k,V.fqg)});
  h+=R.map(x=>{const p=spPri(x.g,x.s);return`<div class="card fila"><div class="fl-h" data-a="og" data-i="${x.f.id}|${x.g.id}|${x.s.id}"><span>${spH(x.g,x.s,1)}${p?` <span class="chip ${pc(p)}">${esc(p.toLowerCase())}</span>`:""}${x.s.d?` <span class="chip ${x.s.d<today()?"red":"blue"}">📅 ${fmt(x.s.d).slice(0,5)}</span>`:""}</span><button class="pin${x.s.fq?" on":""}" data-a="fqp" data-i="${x.s.id}" title="${x.s.fq?"Desafixar":"Fixar no topo"}" aria-label="${x.s.fq?"Desafixar":"Fixar no topo"}">${PIN}</button><small>${pl(x.L.length,"item","itens")} ›</small></div>`
   +x.L.map(it=>`<div class="r flr"><button class="tc" data-a="fqk" data-i="${x.s.id}|${it.a}|${it.i}|${it.k}" title="Marcar como feita hoje" aria-label="Marcar ${esc(it.n)}"></button><span class="g1">${esc(it.n)}</span><small>${it.pv&&isDate(it.pv)?"desde "+fmt(it.pv).slice(0,5):""}</small></div>`).join("")+`</div>`}).join("")
   ||`<div class="empty">Nada para ${nm} agora.</div>`;
- return h+`<p class="note">Ordem: fixadas no topo (📌) › prioridade do gênero › prioridade da espécie › desempate escolhido. Toque na caixinha quando terminar: a etapa fica marcada com a data de hoje e o item passa para a fila seguinte. Espécies pausadas, concluídas ou “Apenas dados” ficam de fora.</p>`}
+ return h+`<p class="note">Ordem: fixadas no topo (📌) › prioridade do gênero › prioridade da espécie › desempate escolhido. Toque na caixinha quando terminar: a etapa fica marcada com a data de hoje e o item passa para a fila seguinte. Espécies pausadas, concluídas ou “Apenas dados” ficam de fora. Imagens da internet (🌐): entram só para examinar e ilustrar, depois de obtida a imagem.</p>`}
 // [v2.6] cartão do Painel: quanto há em cada fila (tocar abre a fila)
 function filaH(){const C=FQ.map(([k,l])=>[k,l,filaN(k,"")]).filter(x=>x[2]);
  return`<div class="grp">Fila de bancada</div><div class="card pad">${C.length?`<div class="qtabs" style="margin:0">${C.map(([k,l,n])=>`<button data-a="fqo" data-i="${k}">${l}<b>${n}</b></button>`).join("")}</div>`:`<p class="note" style="margin:0">Nada pendente na bancada.</p>`}</div>`}
@@ -55,9 +61,9 @@ function filaH(){const C=FQ.map(([k,l])=>[k,l,filaN(k,"")]).filter(x=>x[2]);
 // ===== RITMO E PREVISÃO =====
 // [v2.6] datas das etapas de bancada já feitas (peças, estruturas e habitus)
 function benchDates(){const D=[];S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{
- s.parts.forEach(p=>STEPS.forEach(x=>{if(isDate(p[x[0]]))D.push(p[x[0]])}));
- s.me.forEach(p=>STEPS_ME.forEach(x=>{if(isDate(p[x[0]]))D.push(p[x[0]])}));
- s.hab.forEach(h=>{if(isDate(h.x))D.push(h.x)})})));return D}
+ s.parts.forEach(p=>STEPS.forEach(x=>{if(isB(p,x[0])&&isDate(p[x[0]]))D.push(p[x[0]])}));   // [v2.8] sem as buscas de imagens
+ s.me.forEach(p=>STEPS_ME.forEach(x=>{if(isB(p,x[0])&&isDate(p[x[0]]))D.push(p[x[0]])}));
+ s.hab.forEach(h=>{if(!h.w&&isDate(h.x))D.push(h.x)})})));return D}
 const wkStart=d=>addD(d,-((new Date(d+"T12:00:00").getDay()+6)%7));   // segunda-feira da semana
 const nf1=x=>(Math.round(x*10)/10).toLocaleString("pt-BR");          // 5.2 → "5,2"
 const fmtS=d=>d.slice(0,4)===today().slice(0,4)?fmt(d).slice(0,5):fmt(d).slice(0,6)+d.slice(2,4);   // "12/12" ou "12/03/27"
@@ -70,8 +76,8 @@ function ritmo(){const td=today(),D=benchDates(),from=addD(wkStart(td),-49),W=[]
  const auto=S.cfg.rtm!=="f",ppd=nd?R.length/nd:0,dpw=auto?nd/wks:Math.max(.5,Math.min(7,+S.cfg.rtd||3));
  return{W,n:R.length,all:D.length,nd,ppd,dpw,auto,pw:ppd*dpw}}
 // etapas de bancada que faltam na espécie (as "não será realizada" não contam) e se ela já começou
-function benchRest(s){let n=0;const c=(L,ST)=>{const[d,t]=cntDN(L,ST);n+=t-d};if(secOn(s,"dp"))c(s.parts,STEPS);if(secOn(s,"me"))c(s.me,STEPS_ME);if(secOn(s,"hb"))c(s.hab,[["x"]]);return n}
-const benchGo=s=>s.parts.some(p=>STEPS.some(x=>isD(p[x[0]])))||s.me.some(p=>STEPS_ME.some(x=>isD(p[x[0]])))||s.hab.some(h=>isD(h.x));
+function benchRest(s){let n=0;const c=(L,ST)=>{const[d,t]=cntB(L,ST);n+=t-d};if(secOn(s,"dp"))c(s.parts,STEPS);if(secOn(s,"me"))c(s.me,STEPS_ME);if(secOn(s,"hb"))c(s.hab,[["x"]]);return n}   // [v2.8] sem as buscas de imagens
+const benchGo=s=>s.parts.some(p=>STEPS.some(x=>isB(p,x[0])&&isD(p[x[0]])))||s.me.some(p=>STEPS_ME.some(x=>isB(p,x[0])&&isD(p[x[0]])))||s.hab.some(h=>!h.w&&isD(h.x));
 // quando terminam n etapas no ritmo R · null = sem ritmo
 // [v2.7] dias de bancada necessários (n ÷ etapas por dia), espalhados pelos dias de bancada da semana
 function fcDate(n,R){const td=today();if(n<=0)return{d:td,dd:0};if(!(R.ppd>0&&R.dpw>0))return null;
@@ -111,7 +117,7 @@ Object.assign(A,{
  // [v2.6] fila de bancada: escolher a fila, marcar a etapa (com Desfazer) e abrir a fila a partir do Painel
  fq(el){V.fq=el.dataset.i;render()},
  fqk(el){const[id,a,i,k]=el.dataset.i.split("|"),x=spById(id),o=x&&x.s[a]&&x.s[a][+i];if(!o)return;rm(o.n+": "+FQV[k],()=>{o[k]=today()})},
- fqo(el){const r={tab:V.tab,f:V.f,g:V.g,u:V.u};V.fq=el.dataset.i;go("f");if(r.tab!=="f")V.ret=r},
+ fqo(el){V.fq=el.dataset.i;V.tq="b";go("q")},   // [v2.8] abre a aba Tarefas › Bancada
  // [v2.6] previsão: mostrar todas as espécies
  rto(){V.rto=!V.rto;render()},
  // [v2.7] fixar a espécie no topo da fila (de novo: desafixa)

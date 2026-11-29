@@ -4,19 +4,19 @@
 //
 // [v1.1] arquivo criado quando o app ficou independente (instalável e offline).
 // O nome do CACHE ganha +1 a cada atualização entregue, para o celular trocar a
-// cópia antiga pela nova: diario-v18 corresponde à versão 2.7 do app.
+// cópia antiga pela nova: diario-v19 corresponde à versão 2.8 do app.
 // (Histórico completo de versões: js/versao.js.)
-const CACHE = "diario-v18";   // v18: versão 2.7 (Apenas dados, 5 prioridades, seções por espécie, figura do grupo, planilhas)
+const CACHE = "diario-v19";   // v19: versão 2.8 (abas Tarefas e Mais, imagens da internet, matriz como atividade, prazo flexível)
 // [v2.4.1] o app.js virou os arquivos da pasta js/ (se criar ou renomear um, acrescente aqui)
 // [v2.5] + nomenclatura.js, emprestimos.js e matrizes.js
 // [v2.6] + bancada.js, pranchas.js, manuscritos.js e progresso.js
-// [v2.7] + planilha.js
+// [v2.7] + planilha.js · [v2.8] + tarefas.js
 const ARQUIVOS = [
   "./", "index.html", "style.css",
   "js/versao.js", "js/dados.js", "js/atividades.js", "js/grupos.js", "js/especie.js",
   "js/nomenclatura.js", "js/emprestimos.js", "js/matrizes.js", "js/bancada.js",
   "js/pranchas.js", "js/manuscritos.js", "js/progresso.js", "js/painel.js",
-  "js/agenda.js", "js/relatorio.js", "js/google.js", "js/menu.js", "js/planilha.js",
+  "js/agenda.js", "js/tarefas.js", "js/relatorio.js", "js/google.js", "js/menu.js", "js/planilha.js",
   "js/inicio.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png"
 ];

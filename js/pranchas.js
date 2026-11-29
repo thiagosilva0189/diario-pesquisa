@@ -40,13 +40,13 @@ function legTxt(P,html){const n0=prN0(P),E=html?esc:(x=>x),B=[];
   const a=b.it[0].n,z=b.it[b.it.length-1].n,head=nm?nm+sx:"";
   return(a===z?"Fig. "+a+". "+(head?head+", ":"")+T[0][1]:"Figs "+a+"–"+z+". "+(head?head+": ":"")+T.map(t=>t[0]+", "+t[1]).join("; "))+"."}).join(" ")}
 
-// ===== TELA PRANCHAS (menu ⋮) =====
+// ===== TELA PRANCHAS (aba Mais) =====
 // [v2.6] cartão da prancha: indicador de etapas, figuras e legenda; aberto mostra as figuras (tocar edita)
 function prCard(P){const op=V.po===P.id,{D,cur}=prSt(P),n0=prN0(P),nok=P.F.filter(figOk).length,x=P.s&&spById(P.s);
  let h=`<section class="card prc" data-pr="${P.id}"><div class="fh" data-a="pro" data-i="${P.id}"><span class="g1"><b>${esc(P.n)}</b><small>${[x?spH(x.g,x.s,1):"",esc(P.tt||"")].filter(Boolean).join(" · ")||"&nbsp;"}</small></span><span>${op?"▾":"▸"}</span></div>`
  +`<div class="prb"><div class="stp">${D.map((d,i)=>`<i class="${d?"ok":i===cur?"cur":""}"></i>`).join("")}</div><div class="stpl">${PRL.map((l,i)=>`<span class="${i===cur?"cur":""}">${l}</span>`).join("")}</div>`
  +`<div class="prm"><span class="chip gray">${prFigs(P)}</span>${P.F.length?`<span class="chip ${nok===P.F.length?"green":""}">${nok}/${P.F.length} prontas</span>`:""}${cur<0?'<span class="chip green">✓ prancha pronta</span>':""}</div></div>`;
- if(op)h+=`<div class="prd"><div class="prq">${P.F.map((F,i)=>`<button class="${figOk(F)?"ok":""}" data-a="prfe" data-i="${P.id}|${F.id}"><b>${n0+i}</b>${esc(figShort(F))}</button>`).join("")}<button data-a="prf" data-i="${P.id}"><b>+</b>figuras</button></div>`
+ if(op)h+=`<div class="prd"><div class="prq">${P.F.map((F,i)=>`<button class="${figOk(F)?"ok":""}" data-a="prfe" data-i="${P.id}|${F.id}"><b>${n0+i}</b>${esc(figShort(F))}${(figRef(F)||{}).w?' <i class="wtag" title="Imagem da internet">🌐</i>':""}</button>`).join("")}<button data-a="prf" data-i="${P.id}"><b>+</b>figuras</button></div>`
   +`<div class="prs">${PRS.map(([k,l])=>`<div class="r">${tcB("prc",P.id,k,P[k],l)}<span class="g1${isNA(P[k])?" mut":""}">${l}</span><small>${isDate(P[k])?fmt(P[k]):isNA(P[k])?"não precisa":""}</small></div>`).join("")}</div>`
   +(P.F.length?`<div class="stl">Legenda</div><div class="leg">${legTxt(P,1)}</div>`:`<p class="note">Toque em + figuras para escolher as peças, estruturas e habitus que entram nesta prancha.</p>`)
   +(P.nt?`<p class="note">${esc(P.nt).replace(/\n/g,"<br>")}</p>`:"")

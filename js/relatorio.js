@@ -16,14 +16,15 @@ const MOLR=[["a","a","Tecido (amostra)","tecido separado"],["e","e","Extração 
 // [v2.6] manuscritos (mudanças de situação, C.m) e etapas das pranchas
 const nvRep=L=>L.filter(it=>!it.so).map(it=>[it.k,"",it.l,it.l.replace(/\s*\(.*\)$/,"").replace(/^./,c=>c.toLowerCase())]);   // "Registro no ZooBank (LSID)" → "registro no ZooBank"
 function repData(a,b){
- const inR=v=>isDate(v)&&v>=a&&v<=b,G=[],C={t:0,b:0,p:0,h:0,n:0,e:0,m:0};
+ const inR=v=>isDate(v)&&v>=a&&v<=b,G=[],C={t:0,b:0,p:0,h:0,n:0,e:0,m:0,w:0};
  const add=(key,lh,lt,d,th,tt,c,q,r)=>{let g=G.find(x=>x.key===key);if(!g)G.push(g={key,lh,lt,it:[]});g.it.push({d,th,tt,r:r||[]});C[c]+=q||1};
  const tk=(key,lh,lt,o)=>{
   o.tasks.forEach(t=>{if(inR(t.dc))add(key,lh,lt,t.dc,"Atividade concluída: <b>"+esc(t.t)+"</b>","Atividade concluída: "+t.t,"t",1,[rf(t,"dc","Atividade: "+t.t)]);
    t.b.forEach(x=>{if(inR(x.x))add(key,lh,lt,x.x,"Subitem concluído: "+esc(x.t)+' <span class="note">('+esc(t.t)+")</span>","Subitem concluído: "+x.t+" ("+t.t+")","b",1,[rf(x,"x","Subitem: "+x.t)])})});
   (o.nts||[]).forEach(n=>{if(inR(n.d))add(key,lh,lt,n.d,"Nota: "+esc(n.tx),"Nota: "+n.tx,"n",1,[rf(n,"d","Nota")])})};
  // etapas agrupadas por dia: "Peças: Antena (dissecada, lâmina montada); Labro (dissecada)"
- const st=(key,lh,lt,L,ST,nm,lab,c)=>{const P={};L.forEach(p=>ST.forEach(x=>{const v=p[x[0]];if(inR(v)){const z=P[v]=P[v]||{n:{},r:[]},w=x[3]||x[2].toLowerCase();(z.n[nm(p)]=z.n[nm(p)]||[]).push(w);z.r.push(rf(p,x[0],nm(p)+" — "+w))}}));
+ // [v2.8] ok(linha, etapa) = a etapa entra? (imagens da internet: busca à parte)
+ const st=(key,lh,lt,L,ST,nm,lab,c,ok)=>{const P={};L.forEach(p=>ST.forEach(x=>{if(ok&&!ok(p,x[0]))return;const v=p[x[0]];if(inR(v)){const z=P[v]=P[v]||{n:{},r:[]},w=x[3]||x[2].toLowerCase();(z.n[nm(p)]=z.n[nm(p)]||[]).push(w);z.r.push(rf(p,x[0],nm(p)+" — "+w))}}));
   Object.keys(P).forEach(d=>{const t=Object.keys(P[d].n).map(n=>n+" ("+P[d].n[n].join(", ")+")").join("; ");add(key,lh,lt,d,lab+": "+esc(t),lab+": "+t,c,P[d].r.length,P[d].r)})};
  tk("ge","Atividades gerais","Atividades gerais",S.ge);
  S.f.forEach(f=>{
@@ -34,9 +35,12 @@ function repData(a,b){
    st(g.id,gh,gt,[g.nv],nvRep(NVG),()=>"checklist","Gênero novo","p");   // [v2.5]
    g.spp.forEach(s=>{const nm=fullSp(g,s),lh=spH(g,s,1)+" · "+esc(f.n),lt=nm+(auth(s)?" "+auth(s):"")+" ("+f.n+")",K=s.id;
     st(K,lh,lt,[s.nv],nvRep(NVS),()=>"checklist","Espécie nova","p");     // [v2.5]
-    st(K,lh,lt,s.parts,STEPS,p=>p.n,"Peças","p");
-    st(K,lh,lt,s.hab,[["x","x","fotografado"]],p=>p.n,"Habitus","h");
-    st(K,lh,lt,s.me,STEPS_ME,p=>p.n,"Morfologia externa","p");   // [v2.3]
+    st(K,lh,lt,s.parts,STEPS,p=>p.n,"Peças","p",isB);
+    st(K,lh,lt,s.hab,[["x","x","fotografado"]],p=>p.n,"Habitus","h",isB);
+    st(K,lh,lt,s.me,STEPS_ME,p=>p.n,s.tp===IMG?"Estruturas nas imagens":"Morfologia externa","p",isB);   // [v2.3]
+    // [v2.8] imagens obtidas da internet (peças, estruturas e habitus), num item à parte
+    const WL=[].concat(s.parts.filter(p=>p.w).map(p=>[p,"f",p.n]),s.me.filter(p=>p.w).map(p=>[p,"f",p.n]),s.hab.filter(h=>h.w).map(h=>[h,"x","habitus "+h.n.toLowerCase()]));
+    if(WL.length)st(K,lh,lt,WL.map(([o,k,n])=>({n,get v(){return o[k]},set v(d){o[k]=d}})),[["v","v","Imagem obtida","imagem obtida"]],p=>p.n,"Imagens da internet","w");
     st(K,lh,lt,s.ty.L,TYST,r=>tyK(s,r),"Material-tipo","p");      // [v2.4]
     st(K,lh,lt,[s.mol],MOLR,()=>"Amostra","Molecular","p");          // [v2.4]
     st(K,lh,lt,s.mol.ms,MOLST,m=>m.m,"Molecular","p");
@@ -74,7 +78,7 @@ function vRep(){if(V.rm==="g")return rmSeg()+vProg();
  const ch=(n,a,b,c)=>n?`<span class="chip ${c}">${pl(n,a,b)}</span>`:"",U=undData();
  return rmSeg()+`<div class="seg">${P.map(([i,l])=>`<button class="${r.k===i?"on":""}" data-a="rpk" data-i="${i}">${l}</button>`).join("")}</div>`
  +(r.k==="x"?`<div class="rpd"><label>De<input type="date" data-rp="a" value="${r.a}"></label><label>Até<input type="date" data-rp="b" value="${r.b}"></label></div>`:"")
- +`<h2 class="rph">${fmt(r.a)} a ${fmt(r.b)}</h2><div>${ch(C.t,"atividade concluída","atividades concluídas","green")}${ch(C.b,"subitem","subitens","")}${ch(C.p,"etapa concluída","etapas concluídas","blue")}${ch(C.h,"habitus","habitus","purple")}${ch(C.n,"nota","notas","yellow")}${ch(C.e,"registro de empréstimo","registros de empréstimos","orange")}${ch(C.m,"registro de manuscrito","registros de manuscritos","blue")}</div>`
+ +`<h2 class="rph">${fmt(r.a)} a ${fmt(r.b)}</h2><div>${ch(C.t,"atividade concluída","atividades concluídas","green")}${ch(C.b,"subitem","subitens","")}${ch(C.p,"etapa concluída","etapas concluídas","blue")}${ch(C.h,"habitus","habitus","purple")}${ch(C.w,"imagem da internet","imagens da internet","web")}${ch(C.n,"nota","notas","yellow")}${ch(C.e,"registro de empréstimo","registros de empréstimos","orange")}${ch(C.m,"registro de manuscrito","registros de manuscritos","blue")}</div>`
  +(G.map(g=>`<div class="card rpg"><b>${g.lh}</b>${g.it.map(i=>`<div class="rpi" data-a="rpe" data-i="${ref(i.r)}"><small>${fmt(i.d).slice(0,5)}</small><span>${i.th}</span></div>`).join("")}</div>`).join("")||'<div class="empty">Nada registrado neste período.</div>')
  +(G.length?`<p class="note">Toque num item para corrigir a data.</p><div class="tools"><button class="pri" data-a="rpc">Copiar relatório</button>${navigator.share?'<button class="sec" data-a="rps">Compartilhar</button>':""}</div>`:"")
  +(U.length?`<div class="grp">Concluídas sem data (${U.reduce((n,u)=>n+u.r.length,0)})</div><p class="note">Coisas marcadas como feitas antes de o diário guardar datas. Toque para informar quando foram feitas: passam a contar no relatório do período e aparecem no calendário.</p>`

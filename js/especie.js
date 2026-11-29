@@ -19,30 +19,48 @@ const LAB="Sequenciado por mim (laboratório)",GBK="Baixado do GenBank",OUTRO="O
 // [v2.4] seções da espécie, na ordem em que aparecem (cada uma pode ser desligada nas Configurações)
 // [v2.5] + atos nomenclaturais, checklist da espécie nova e material (as duas primeiras valem também no gênero)
 const SECS=[["at","Atos nomenclaturais (espécie e gênero)"],["nv","Checklist da espécie nova e do gênero novo"],["ty","Material-tipo"],["lo","Material (próprio e de empréstimo)"],["di","Distribuição geográfica"],["hb","Imagens de habitus"],["dp","Dissecção e preparação das peças"],["me","Morfologia externa"],["mo","Dados moleculares"],["ta","Atividades da espécie"],["nt","Diário de notas"]];
-// [v2.7] ACESSO AO MATERIAL da espécie: [código, texto no formulário, etiqueta (vazia = não aparece)]
-const ACS=[["","Não informado",""],["ex","Exemplares disponíveis",""],["ti","Só imagens do tipo","Só imagens do tipo"],["im","Só imagens de outros exemplares (não tipo)","Só imagens (não tipo)"],["no","Nenhum (só literatura)","Sem material (só literatura)"]];
+// [v2.7] ACESSO AO MATERIAL da espécie: [código, texto, etiqueta (vazia = não aparece)]
+// [v2.8] escolhido na seção Material (botão "Material indisponível" e o motivo), não mais na janela da espécie;
+//        "Só imagens do tipo" e "Só imagens de outros exemplares" viraram "Só imagens da internet" (o exemplar-tipo
+//        agora é marcado em cada imagem de habitus)
+const ACS=[["","Não informado",""],["ex","Exemplares disponíveis",""],["iw","Só imagens da internet","Material indisponível"],["if","Só fotografias","Material indisponível"],["no","Só literatura","Material indisponível"]];
 const acL=k=>(ACS.find(x=>x[0]===k)||ACS[0])[1],acV=l=>(ACS.find(x=>x[1]===l)||ACS[0])[0];
+const MIND=["iw","if","no"],isMI=s=>MIND.includes(s.ac);   // [v2.8] material indisponível?
+// [v2.8] EXEMPLAR de uma imagem (habitus, peça ou estrutura): vazio = não tipo
+const EXT=["Holótipo","Parátipo","Lectótipo","Paralectótipo","Síntipo","Neótipo"];
+// [v2.8] numa espécie "Por imagens", a linha nova já vem como imagem da internet
+const imgW=s=>s&&s.tp===IMG?{w:1}:{};
 // [v2.7] seções que cada espécie pode esconder (as outras aparecem sempre) e se a seção está ligada (Configurações + espécie)
 const SVO=[["at","Atos nomenclaturais"],["hb","Imagens de habitus"],["dp","Dissecção e preparação das peças"],["me","Morfologia externa"],["mo","Dados moleculares"]];
 const secOn=(s,k)=>!!S.cfg["s"+k]&&!(s&&s.hid&&s.hid[k]);
+// [v2.8] as seções Dissecção (dp) e Morfologia externa (me) aparecem conforme o tipo de estudo (dissecção: só dp;
+//        morfologia externa e "Por imagens": só me), quando a tabela já tem linhas ou quando foram ligadas à mão em
+//        Editar espécie › Seções desta espécie (shw). Antes a caixinha "Morfologia externa" não fazia nada.
+const extT=s=>s.tp===ME||s.tp===IMG;
+const secDef=(s,k)=>k==="dp"?!extT(s)||s.parts.length>0:k==="me"?extT(s)||s.me.length>0:true;
+const secShown=(s,k)=>secOn(s,k)&&(secDef(s,k)||!!(s.shw&&s.shw[k]));
 
 // ===== TELA DA ESPÉCIE (seções retráteis) =====
 // [v1.8] chips da espécie: situação e prioridade · resumo da espécie fechada: material e dissecção [v1.2], prazo [v1.5]
 // [v2.5] atos nomenclaturais e material próprio/de empréstimo no lugar do antigo "material disponível"
 // [v2.7] situação e prioridade valendo (as do gênero quando a espécie segue o gênero), acesso ao material;
 //        "Apenas dados": sem prioridade, sem tipo de estudo e sem prazo
-const spSt=(g,s)=>{const st=spStt(g,s),p=spPri(g,s),a=(ACS.find(x=>x[0]===s.ac)||ACS[0])[2];return`<span class="chip ${gc(st)}">${esc(st)}</span>${p?`<span class="chip ${pc(p)}">Prioridade ${esc(p.toLowerCase())}</span>`:""}${a?`<span class="chip acs">${esc(a)}</span>`:""}`};
-const spChips=(g,s)=>{const dd=spStt(g,s)===DAD;return`${spSt(g,s)}${atChips(s)}${loChips(s)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`}${s.d&&!dd?`<span class="chip ${s.d<today()?"red":"blue"}">📅 ${fmt(s.d)}</span>`:""}`};
+// [v2.8] material indisponível no lugar da etiqueta do acesso ao material
+const spSt=(g,s)=>{const st=spStt(g,s),p=spPri(g,s);return`<span class="chip ${gc(st)}">${esc(st)}</span>${p?`<span class="chip ${pc(p)}">Prioridade ${esc(p.toLowerCase())}</span>`:""}${isMI(s)?`<span class="chip mi" title="${esc(acL(s.ac))}">Material indisponível</span>`:""}`};
+const spChips=(g,s)=>{const dd=spStt(g,s)===DAD;return`${spSt(g,s)}${atChips(s)}${loChips(s)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`}${s.d&&!dd?`<span class="chip ${s.d<today()?"red":"blue"}">📅 ${fmt(s.d)}${s.dfx?" ↔":""}</span>`:""}`};   // [v2.8] ↔ = prazo flexível
 // [v1.2] espécie: material, dissecção completa/parcial, peças (D L I F), + Completa ♂/♀ e habitus
 // [v1.5] prazo da preparação · [v1.6] passa a abrir como aba dentro do gênero · [v1.8] situação e prioridade · [v2.1] diário de notas
 // [v2.3] tipo de estudo (dissecção ou só morfologia externa), peças em subitens e seção Morfologia externa
 // [v2.3] tabela de peças (dissecção) ou de estruturas (morfologia externa), com grupos e subitens
 // a = ação da caixinha, d = ação de remover, leg = legenda das colunas · [v2.4] caixinha de 3 estados (tcB)
-function pTab(L,ST,a,d,leg){
- const cols=`grid-template-columns:minmax(0,1fr) repeat(${ST.length},var(--tcw)) var(--tcx)`;let last="";   // [v2.7] cabe em tela estreita
- let h=`<div class="card"><div class="pg note" style="${cols}"><span></span>${ST.map(x=>`<span style="text-align:center">${x[1]}</span>`).join("")}<span></span></div>`;
+// [v2.8] imagem da internet (linha com w): D e L não se aplicam (–) e F vira "imagem obtida" (caixinha de globo);
+//        o nome é um botão que abre a janela da linha (nome, origem da imagem, exemplar-tipo e fonte)
+function pTab(L,ST,a,d,leg,key){
+ const cols=`grid-template-columns:minmax(0,1fr) repeat(${ST.length},var(--tcw)) var(--tcx)`,allW=L.length>0&&L.every(p=>p.w);let last="";   // [v2.7] cabe em tela estreita
+ let h=`<div class="card"><div class="pg note" style="${cols}"><span></span>${ST.map(x=>`<span style="text-align:center">${allW&&x[0]==="f"?"🌐":x[1]}</span>`).join("")}<span></span></div>`;
  L.forEach((p,i)=>{const[g,sb]=pSplit(p.n);if(g&&g!==last)h+=`<div class="pg pgh">${esc(g)}</div>`;last=g;
-  h+=`<div class="pg${g?" psub":""}" style="${cols}"><span>${esc(g?sb:p.n)}</span>${ST.map(x=>tcB(a,i,x[0],p[x[0]],x[2])).join("")}<button class="ic" data-a="${d}" data-i="${i}">✕</button></div>`});
+  h+=`<div class="pg${g?" psub":""}${p.w&&!allW?" wrow":""}" style="${cols}"><button class="pnm" data-a="rwe" data-i="${key}|${i}">${esc(g?sb:p.n)}${p.t?` <i class="ttag">${esc(p.t)}</i>`:""}${p.w&&!allW?' <i class="wtag" title="imagem da internet">🌐</i>':""}</button>`
+  +ST.map(x=>p.w&&(x[0]==="d"||x[0]==="l")?`<span class="tc nap" title="não se aplica: imagem da internet">–</span>`:tcB(a,i,x[0],p[x[0]],p.w&&x[0]==="f"?"Imagem obtida da internet":x[2],p.w&&x[0]==="f")).join("")+`<button class="ic" data-a="${d}" data-i="${i}">✕</button></div>`});
  return h+`<div class="note" style="padding:6px 10px">${leg}</div></div>`;
 }
 // [v2.4] SEÇÃO RETRÁTIL da espécie: cabeçalho com resumo; aberta/fechada fica guardado na própria espécie (s.op)
@@ -55,39 +73,63 @@ const naLeg=()=>S.cfg.na?" · 2º toque: não será realizada":"";
 // [v2.5] começa com Atos nomenclaturais › Checklist (só sp. nov.); Material (próprio e de empréstimo) depois do Material-tipo
 // [v2.7] situação/prioridade que seguem o gênero, acesso ao material e manuscritos associados no cabeçalho
 function vSp(s,g){g=g||gen(V.f,V.g);const dd=spStt(g,s)===DAD;
- const isME=s.tp===ME,sug=S.cfg.sug,hp=s.parts.map(p=>p.n),hh=s.hab.map(x=>x.n),hm=s.me.map(x=>x.n),hk=s.mol.ms.map(m=>m.m);
+ const isME=s.tp===ME,isI=s.tp===IMG,sug=S.cfg.sug,hp=s.parts.map(p=>p.n),hh=s.hab.map(x=>x.n),hm=s.me.map(x=>x.n),hk=s.mol.ms.map(m=>m.m);
  const fp=S.tpl.parts.filter(n=>!hp.includes(n)),fh=S.tpl.hab.filter(n=>!hh.includes(n)),fm=S.tpl.me.filter(n=>!hm.includes(n)),fk=S.tpl.mk.filter(n=>!hk.includes(n));
- let h=`<div>${spSt(g,s)}${atChips(s)}${loChips(s,1)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`}${s.d&&!dd?`<span class="chip ${s.d<today()?"red":"blue"}">📅 ${isME?"Prazo do estudo":"Prazo da preparação"}: ${fmt(s.d)}</span>`:""}${msChips(s)}${mxChips(s)}</div>${s.nt?`<p class="note">${esc(s.nt)}</p>`:""}${dd?"":prog(s)+fcLineS(s,g)}<div class="tools" style="margin-top:10px"><button class="sec" data-a="editSp">Editar / excluir espécie</button></div>`;
+ let h=`<div>${spSt(g,s)}${atChips(s)}${loChips(s,1)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`}${s.d&&!dd?`<span class="chip ${s.d<today()?"red":"blue"}">📅 ${isME||isI?"Prazo do estudo":"Prazo da preparação"}: ${fmt(s.d)}${s.dfx?" ↔":""}</span>`:""}${msChips(s)}${mxChips(s)}</div>${s.nt?`<p class="note">${esc(s.nt)}</p>`:""}${dd?"":prog(s)+fcLineS(s,g)}<div class="tools" style="margin-top:10px"><button class="sec" data-a="editSp">Editar / excluir espécie</button></div>`;
  h+=accH(s,"at","Atos nomenclaturais",atSum(s),()=>atH(s));
  if(atHas(s,"spn")&&secOn(s,"at"))h+=accH(s,"nv","Checklist da espécie nova",nvSum(s),()=>nvH(s));
  h+=accH(s,"ty","Material-tipo",tySum(s),()=>tyH(s));
  h+=accH(s,"lo","Material",loSum(s),()=>loH(s));   // próprio e de empréstimo (o resumo mostra os dois)
  h+=accH(s,"di","Distribuição geográfica",esc(areas(s.dist).join("; "))||"não informada",()=>distH(s));
- h+=accH(s,"hb","Imagens de habitus",sumDN(s.hab,[["x"]]),()=>habH(s,fh,sug));
- if(!isME||s.parts.length)h+=accH(s,"dp","Dissecção e preparação das peças",sumDN(s.parts,STEPS),()=>dpH(s,fp,sug,isME));   // [v2.3] escondida na espécie só de morfologia externa
- if(isME||s.me.length)h+=accH(s,"me","Morfologia externa",sumDN(s.me,STEPS_ME),()=>meH(s,fm,sug,isME));
+ h+=accH(s,"hb","Imagens de habitus",habSum(s),()=>habH(s,fh,sug));
+ if(secShown(s,"dp"))h+=accH(s,"dp","Dissecção e preparação das peças",sumDN(s.parts,STEPS),()=>dpH(s,fp,sug,isME||isI));   // [v2.3] escondida na espécie só de morfologia externa · [v2.8] ou ligada à mão
+ if(secShown(s,"me"))h+=accH(s,"me",isI?"Estruturas nas imagens":"Morfologia externa",sumDN(s.me,STEPS_ME),()=>meH(s,fm,sug,isME||isI));   // [v2.8] "Por imagens" e ligada à mão
  h+=accH(s,"mo","Dados moleculares",molSum(s),()=>molH(s,fk,sug));
- h+=accH(s,"ta","Atividades da espécie",pl(s.tasks.filter(t=>t.s!==STAT[2]).length,"em aberto","em aberto"),()=>tasksH(s));
+ h+=accH(s,"ta","Atividades da espécie",pl(s.tasks.filter(t=>t.s!==STAT[2]).length+mxOpenN(s),"em aberto","em aberto"),()=>tasksH(s));
  h+=accH(s,"nt","Diário de notas",pl(s.nts.length,"nota","notas"),()=>notesH(s,1));
  return h;
 }
 // [v1.2] imagens de habitus · [v2.4] caixinha de 3 estados
-function habH(s,fh,sug){return s.hab.map((x,i)=>`<div class="r hbr">${tcB("hb",i,"x",x.x,"Fotografada")}<span class="g1${isNA(x.x)?" mut":""}">${esc(x.n)}</span><button class="ic" data-a="dh" data-i="${i}">✕</button></div>`).join("")
- +(sug&&fh.length?`<div>${fh.map(n=>chip("ah",n)).join("")}</div>`:"")+`<input class="addsub" style="margin:6px 0;width:100%" data-hab="1" placeholder="+ outra posição de habitus (Enter)">`+(s.hab.length?`<div class="r" style="justify-content:space-between"><span class="note" style="padding:4px 2px">Toque na caixinha quando fotografar${naLeg()}</span><button class="lnk rd" data-a="clr" data-i="hab">Limpar</button></div>`:"")}
+// [v2.8] cada imagem tem origem (fotografada por mim ou obtida da internet: caixinha de globo) e exemplar (tipo ou não);
+//        tocar no nome abre a janela da linha; botão "+ Da internet"
+const habSum=s=>s.hab.length&&s.hab.every(x=>x.w)?"🌐 "+sumDN(s.hab,[["x"]]).replace("feitas","obtidas"):sumDN(s.hab,[["x"]]);
+function habH(s,fh,sug){const W=s.hab.some(x=>x.w),aw=s.hab.length&&s.hab.every(x=>x.w);
+ return s.hab.map((x,i)=>`<div class="r hbr">${tcB("hb",i,"x",x.x,x.w?"Imagem obtida da internet":"Fotografada",x.w)}<button class="hbn g1${isNA(x.x)?" mut":""}" data-a="rwe" data-i="hab|${i}"><span>${esc(x.n)}</span>${x.t?`<span class="chip tpo">${esc(x.t)}</span>`:""}${x.w?'<span class="chip web">🌐 internet</span>':""}</button><button class="ic" data-a="dh" data-i="${i}">✕</button></div>`).join("")
+ +(sug&&fh.length?`<div>${fh.map(n=>chip("ah",n)).join("")}</div>`:"")+`<div class="r hbadd"><input class="addsub" data-hab="1" placeholder="+ outra posição (Enter)"><button class="sec" data-a="rwn" data-i="hab">🌐 + Da internet</button></div>`
+ +(s.hab.length?`<div class="r" style="justify-content:space-between;align-items:flex-start"><span class="note" style="padding:4px 2px">Toque na caixinha quando ${aw?"obtiver a imagem":"fotografar"}${naLeg()}; no nome, para marcar o exemplar-tipo ou a origem.${W?" 🌐 = obtida da internet (não conta como bancada).":""}</span><button class="lnk rd" data-a="clr" data-i="hab">Limpar</button></div>`:"")}
 // [v1.2] dissecção: peças (D L I F), + Completa ♂/♀ · [v2.3] subitens · [v2.4] dentro da seção retrátil
-function dpH(s,fp,sug,isME){let h="";
+function dpH(s,fp,sug,isME){let h="";const W=s.parts.some(p=>p.w);
  if(s.tp==="Parcial")h+=`<div class="note">Dissecção parcial: adicione só as peças que vai retirar.</div>`;
- if(s.parts.length)h+=pTab(s.parts,STEPS,"pt","dp","D dissecada · L lâmina montada · I ilustrada · F fotografada"+naLeg());
- if(!isME){h+=`<div class="tools" style="margin-top:8px;flex-wrap:wrap"><button class="sec" data-a="apall" data-i="M">+ Completa ♂</button><button class="sec" data-a="apall" data-i="F">+ Completa ♀</button>${s.parts.length?'<button class="lnk rd" data-a="clr" data-i="parts">Limpar tabela</button>':""}</div>`;
-  if(sug&&fp.length)h+=`<div>${fp.map(n=>chip("ap",n)).join("")}</div>`;
-  h+=`<input class="addsub" style="margin:6px 0;width:100%" data-pa="1" placeholder="+ outra peça (Enter) · subitem: Grupo > peça">`}
- return h}
+ if(s.parts.length)h+=pTab(s.parts,STEPS,"pt","dp","D dissecada · L lâmina montada · I ilustrada · F fotografada"+(W?" · 🌐 imagem obtida da internet (D e L não se aplicam)":"")+naLeg(),"parts");
+ // [v2.8] os botões aparecem sempre que a seção aparece (ela pode ser ligada à mão numa espécie de morfologia externa) e "+ Da internet"
+ h+=`<div class="tools" style="margin-top:8px;flex-wrap:wrap"><button class="sec" data-a="apall" data-i="M">+ Completa ♂</button><button class="sec" data-a="apall" data-i="F">+ Completa ♀</button><button class="sec" data-a="rwn" data-i="parts">🌐 + Da internet</button>${s.parts.length?'<button class="lnk rd" data-a="clr" data-i="parts">Limpar tabela</button>':""}</div>`;
+ if(sug&&fp.length)h+=`<div>${fp.map(n=>chip("ap",n)).join("")}</div>`;
+ return h+`<input class="addsub" style="margin:6px 0;width:100%" data-pa="1" placeholder="+ outra peça (Enter) · subitem: Grupo > peça">`}
 // [v2.3] morfologia externa (E I F) · [v2.4] dentro da seção retrátil
-function meH(s,fm,sug,isME){let h="";
- if(isME&&!s.me.length)h+=`<div class="note">Estudo sem dissecção: adicione as estruturas externas que vai examinar, ilustrar e fotografar.</div>`;
- if(s.me.length)h+=pTab(s.me,STEPS_ME,"mt","dm","E examinada · I ilustrada · F fotografada"+naLeg());
- if(fm.length||s.me.length)h+=`<div class="tools" style="margin-top:8px;flex-wrap:wrap">${fm.length?'<button class="sec" data-a="amall">+ Todas as estruturas</button>':""}${s.me.length?'<button class="lnk rd" data-a="clr" data-i="me">Limpar tabela</button>':""}</div>`+(sug&&fm.length?`<div>${fm.map(n=>chip("am",n)).join("")}</div>`:"");
+function meH(s,fm,sug,isME){let h="";const isI=s.tp===IMG,W=s.me.some(p=>p.w),aw=s.me.length>0&&s.me.every(p=>p.w);
+ if(isME&&!s.me.length)h+=`<div class="note">${isI?"Estudo por imagens: adicione as estruturas que vai examinar nas imagens (da internet ou fotografias).":"Estudo sem dissecção: adicione as estruturas externas que vai examinar, ilustrar e fotografar."}</div>`;
+ if(s.me.length)h+=pTab(s.me,STEPS_ME,"mt","dm",(aw?"E examinada na imagem · I ilustrada · 🌐 imagem obtida (não conta como bancada)":"E examinada · I ilustrada · F fotografada"+(W?" · 🌐 imagem obtida da internet":""))+naLeg(),"me");   // [v2.8] imagens da internet
+ if(fm.length||s.me.length)h+=`<div class="tools" style="margin-top:8px;flex-wrap:wrap">${fm.length?'<button class="sec" data-a="amall">+ Todas as estruturas</button>':""}${isI?"":'<button class="sec" data-a="rwn" data-i="me">🌐 + Da internet</button>'}${s.me.length?'<button class="lnk rd" data-a="clr" data-i="me">Limpar tabela</button>':""}</div>`+(sug&&fm.length?`<div>${fm.map(n=>chip("am",n)).join("")}</div>`:"");
  return h+`<input class="addsub" style="margin:6px 0;width:100%" data-me="1" placeholder="+ outra estrutura (Enter)">`}
+
+// ===== IMAGEM DE HABITUS, PEÇA OU ESTRUTURA: origem da imagem e exemplar [v2.8] =====
+// key = "hab" (habitus), "parts" (peças) ou "me" (estruturas) · nv = linha nova (só entra na tabela ao salvar)
+const RWK={hab:["Imagem de habitus","h"],parts:["Peça","p"],me:["Estrutura","m"]};
+function rowForm(s,key,x,nv){const L=s[key],hb=key==="hab",old=x.n;
+ form(nv?(hb?"Habitus da internet":"Imagem da internet"):RWK[key][0],[
+  {k:"n",l:hb?"Posição (ex.: Dorsal)":key==="me"?"Estrutura":"Peça (subitem: Grupo > peça)"},
+  {k:"w",l:"Origem da imagem",t:"pick",o:[["","Fotografada por mim"],["1","🌐 Obtida da internet"]]},
+  {k:"t",l:"Exemplar",t:"pick",o:[["","Não tipo"]].concat(EXT.map(e=>[e,e]))},
+  {k:"src",l:"Fonte (endereço do site ou referência)",vis:v=>!!v.w},
+  {k:"wn",t:"note",l:"<b>Obtida da internet</b> (vale também para imagens de artigos ou enviadas por outra pessoa): a data marcada conta como busca, não como trabalho seu. Não entra na fila de bancada, no ritmo nem na produção, e no calendário aparece à parte, com 🌐."+(hb?"":" D e L não se aplicam; I continua sendo trabalho seu (ilustrar a partir da imagem)."),vis:v=>!!v.w}],
+  {n:x.n,w:x.w?"1":"",t:x.t||"",src:x.src||""},
+  v=>{const n=hb?v.n.trim():pNorm(v.n);if(!n)return toast("Informe o nome");
+   if(v.w){x.w=1;if(v.src)x.src=v.src;else delete x.src}else{delete x.w;delete x.src}
+   if(v.t)x.t=v.t;else delete x.t;
+   if(nv){x.n=n;if(hb)L.push(x);else Object.assign(pAdd(L,n),x)}
+   else if(n!==old){x.n=n;const k=RWK[key][1];S.pr.forEach(P=>P.F.forEach(F=>{if(F.s===s.id&&F.k===k&&F.o===old)F.o=n}))}   // renomear mantém a ligação com as figuras das pranchas
+   done()},
+  nv?null:()=>rm(hb?"Posição de habitus removida":"Linha removida",()=>{const i=L.indexOf(x);if(i>=0)L.splice(i,1)}))}
 
 // ===== MATERIAL-TIPO =====
 // [v2.4] MATERIAL-TIPO: nome de cada linha conforme o tipo primário (Holótipo/Parátipos, Lectótipo/Paralectótipos...)
@@ -138,9 +180,19 @@ const mkForm=()=>[{k:"m",l:"Marcador",t:"sel",o:S.tpl.mk.concat([OUTRO])},{k:"mo
 // ===== PRAZO DA PREPARAÇÃO E FORMULÁRIO DA ESPÉCIE =====
 // [v1.5] a preparação da espécie ainda tem peça ou habitus pendente?
 // [v2.3] inclui morfologia externa · [v2.7] só as seções mostradas nesta espécie
-const prepPend=s=>{const P=secOn(s,"dp")?s.parts:[],H=secOn(s,"hb")?s.hab:[],M=secOn(s,"me")?s.me||[]:[];return!(P.length+H.length+M.length)||P.some(p=>STEPS.some(x=>!p[x[0]]))||M.some(p=>STEPS_ME.some(x=>!p[x[0]]))||H.some(h=>!h.x)};
+const prepPend=s=>{const P=secOn(s,"dp")?s.parts:[],H=secOn(s,"hb")?s.hab:[],M=secOn(s,"me")?s.me||[]:[];return!(P.length+H.length+M.length)||P.some(p=>STEPS.some(x=>!(p.w&&(x[0]==="d"||x[0]==="l"))&&!p[x[0]]))||M.some(p=>STEPS_ME.some(x=>!p[x[0]]))||H.some(h=>!h.x)};
 // [v2.3] nome do prazo da espécie conforme o tipo de estudo
-const prepName=s=>s.tp===ME?"Estudo da morfologia externa":"Dissecção e preparação das peças";
+const prepName=s=>s.tp===ME?"Estudo da morfologia externa":s.tp===IMG?"Estudo por imagens":"Dissecção e preparação das peças";   // [v2.8] por imagens
+// [v2.8] O QUE AINDA FALTA na espécie (atividades, matrizes e etapas, as mesmas que contam no andamento):
+//        com alguma pendência, a espécie não pode ser marcada como Concluído
+function pendSp(s){const R=[],T=s.tasks.filter(t=>t.s!==STAT[2]).map(t=>"“"+t.t+"”");
+ if(typeof mxOf==="function")mxOf(s).forEach(({m,t})=>{const[a,b]=mxDone(m,t);if(b&&a<b)T.push("matriz “"+m.n+"” ("+a+"/"+b+")")});
+ if(T.length)R.push(pl(T.length,"atividade em aberto","atividades em aberto")+": "+T.join("; "));
+ const C=[];let n=0;const q=(r,nm)=>{const k=r[1]-r[0];if(k>0){C.push(nm+" "+k);n+=k}};
+ if(secOn(s,"dp"))q(cntDN(s.parts,STEPS),"dissecção");if(secOn(s,"hb"))q(cntDN(s.hab,[["x"]]),"habitus");if(secOn(s,"me"))q(cntDN(s.me,STEPS_ME),s.tp===IMG?"estruturas":"morfologia externa");
+ if(s.mol&&secOn(s,"mo")&&(s.mol.ms.length||s.mol.a||s.mol.e)){let d=0,t=0;const ad=([a,b])=>{d+=a;t+=b};ad(cntDN([s.mol],MOLA));s.mol.ms.forEach(m=>ad(cntDN([m],m.g?[["l"]]:MOLST)));q([d,t],"molecular")}
+ if(n)R.push(pl(n,"etapa pendente","etapas pendentes")+" ("+C.join(", ")+")");
+ return R}
 // [v1.2] campos da espécie (nome, material, dissecção, notas) · [v1.5] prazo · [v1.8] situação e prioridade · [v2.1] autor, ano e combinação
 // [v2.3] caixinha "espécie sem nome" e "Tipo de estudo" (dissecção completa/parcial ou só morfologia externa)
 // [v2.5] sem o campo "Material disponível": o material fica na seção Material (próprio e de empréstimo)
@@ -148,19 +200,25 @@ const prepName=s=>s.tp===ME?"Estudo da morfologia externa":"Dissecção e prepar
 //        prioridade, tipo de estudo e prazo
 const IGS=g=>"Igual ao gênero ("+g.st+")";
 const sttOf=(g,v)=>v.st===IGS(g)?g.st:v.st;   // situação escolhida no formulário (resolvida)
-const sForm=g=>[{k:"n",l:"Nome da espécie (só o epíteto, ex.: punctatus; sem nome: sp. 1, sp. nov. A)"},{k:"un",l:"Espécie ainda sem nome (sp., sp. nov., morfoespécie): o nome não fica em itálico",t:"chk"},{k:"au",l:"Autor (opcional)"},{k:"an",l:"Ano (opcional)"},{k:"cb",l:"Combinação",t:"sel",o:CBO},
+const sForm=(g,s)=>[{k:"n",l:"Nome da espécie (só o epíteto, ex.: punctatus; sem nome: sp. 1, sp. nov. A)"},{k:"un",l:"Espécie ainda sem nome (sp., sp. nov., morfoespécie): o nome não fica em itálico",t:"chk"},{k:"au",l:"Autor (opcional)"},{k:"an",l:"Ano (opcional)"},{k:"cb",l:"Combinação",t:"sel",o:CBO},
+ {k:"tsp",l:"Espécie-tipo do gênero (só uma por gênero)",t:"chk"},   // [v2.8]
  {k:"st",l:"Situação",t:"sel",o:[IGS(g)].concat(GST)},
  {k:"p",l:"Prioridade",t:"pick",o:[["","Igual ao gênero"+(g.p&&g.st!==DAD?" ("+g.p.toLowerCase()+")":"")]].concat(PRIO.map((x,i)=>[x,x,PCOL[i]])),vis:v=>sttOf(g,v)!==DAD},
- {k:"tp",l:"Tipo de estudo",t:"sel",o:TPO.map(x=>x[1]),vis:v=>sttOf(g,v)!==DAD},
+ {k:"tp",l:"Tipo de estudo",t:"sel",o:TPO.map(x=>x[1]),vis:v=>sttOf(g,v)!==DAD,on:el=>tpOn(el,s)},
  {k:"d",l:"Prazo da preparação ou do estudo",t:"date",vis:v=>sttOf(g,v)!==DAD},
- {k:"ac",l:"Acesso ao material",t:"sel",o:ACS.map(x=>x[1]),on:acOn},
- {k:"secs",l:"Seções desta espécie",t:"cks",o:SVO.map(([k,l])=>["s_"+k,l]),x:"Material-tipo, material, distribuição, atividades e notas aparecem sempre."},
+ {k:"dfx",l:"Prazo flexível (pode mudar quando você reorganizar a sequência, na aba Tarefas)",t:"chk",vis:v=>sttOf(g,v)!==DAD&&!!v.d},   // [v2.8]
+ {k:"secs",l:"Seções desta espécie",t:"cks",o:SVO.map(([k,l])=>["s_"+k,l]),x:"Material-tipo, material, distribuição, atividades e notas aparecem sempre. O material (próprio, de empréstimo ou indisponível) fica na seção Material."},
  {k:"nt",l:"Notas",t:"area"}];
-// [v2.7] sem material: as seções de bancada já vêm desmarcadas (dá para marcar de novo)
-function acOn(el){const k=acV(el.value),off=k==="no"?["hb","dp","me","mo"]:k==="ti"||k==="im"?["dp","mo"]:[];off.forEach(x=>{const c=$(`#modal [name="s_${x}"]`);if(c)c.checked=false})}
-const spVals=(g,s)=>{const o={n:s.n,un:s.un?"1":"",au:s.au,an:s.an,cb:s.cn?CBO[1]:CBO[0],st:s.st||IGS(g),p:s.p||"",tp:tpL(s.tp),d:s.d,ac:acL(s.ac),nt:s.nt};SVO.forEach(([k])=>{o["s_"+k]=s.hid&&s.hid[k]?"":"1"});return o};
-function spSave(g,s,v){Object.assign(s,{n:v.n,un:v.un||SPUN.test(v.n)?1:0,au:v.au,an:v.an,cn:v.cb===CBO[1]?1:0,st:v.st===IGS(g)?"":v.st,p:v.p||"",tp:tpV(v.tp),d:v.d,ac:acV(v.ac),nt:v.nt});
- s.hid={};SVO.forEach(([k])=>{if(!v["s_"+k])s.hid[k]=1})}
+// [v2.8] trocar o tipo de estudo marca as seções que combinam com ele (dá para mudar antes de salvar)
+function tpOn(el,s){const t=tpV(el.value),ext=t===ME||t===IMG,a=$('#modal [name="s_dp"]'),b=$('#modal [name="s_me"]');
+ if(a)a.checked=!ext||!!(s&&s.parts.length);if(b)b.checked=ext||!!(s&&s.me.length)}
+const spVals=(g,s)=>{const o={n:s.n,un:s.un?"1":"",au:s.au,an:s.an,cb:s.cn?CBO[1]:CBO[0],tsp:s.tsp?"1":"",st:s.st||IGS(g),p:s.p||"",tp:tpL(s.tp),d:s.d,dfx:s.dfx?"1":"",nt:s.nt};
+ SVO.forEach(([k])=>{o["s_"+k]=s.hid&&s.hid[k]?"":(k==="dp"||k==="me")&&!(secDef(s,k)||(s.shw&&s.shw[k]))?"":"1"});return o};
+function spSave(g,s,v){Object.assign(s,{n:v.n,un:v.un||SPUN.test(v.n)?1:0,au:v.au,an:v.an,cn:v.cb===CBO[1]?1:0,st:v.st===IGS(g)?"":v.st,p:v.p||"",tp:tpV(v.tp),d:v.d,dfx:v.d&&v.dfx?1:0,nt:v.nt});
+ // [v2.8] espécie-tipo: só uma por gênero (marcar outra desmarca a anterior)
+ if(v.tsp){if(!s.tsp&&g.spp.some(x=>x!==s&&x.tsp)){g.spp.forEach(x=>{if(x!==s)x.tsp=0});toast("A espécie-tipo agora é "+abbr(g,s.n))}s.tsp=1}else s.tsp=0;
+ // [v2.7] seções desta espécie · [v2.8] dissecção e morfologia externa: guarda só o que foge do padrão do tipo de estudo
+ s.hid={};s.shw={};SVO.forEach(([k])=>{const on=!!v["s_"+k];if(k==="dp"||k==="me"){const df=secDef(s,k);if(on&&!df)s.shw[k]=1;else if(!on&&df)s.hid[k]=1}else if(!on)s.hid[k]=1})}
 // [v2.7] tipo de estudo mais comum entre as espécies do gênero (padrão da espécie nova)
 function tpMais(g){const C={};g.spp.forEach(s=>{if(s.tp&&s.tp!==TPO[0][0])C[s.tp]=(C[s.tp]||0)+1});const k=Object.keys(C).sort((a,b)=>C[b]-C[a])[0];return k||g.est||TPO[0][0]}
 // [v2.7] já existe espécie com esse nome no gênero? (1º Salvar avisa; o 2º confirma)
@@ -182,7 +240,7 @@ document.addEventListener("change",e=>{const el=e.target,c=el.dataset&&el.datase
 // [v1.2] Enter no campo "+ outra posição de habitus" · [v2.3] também estruturas e peças avulsas (subitem: Grupo > peça)
 document.addEventListener("keydown",e=>{
  const el=e.target,v=el.value&&el.value.trim();if(e.key!=="Enter"||!v)return;
- if(el.dataset.hab)own().hab.push({n:v,x:0});else if(el.dataset.me)pAdd(own().me,pNorm(v));else if(el.dataset.pa)pAdd(own().parts,pNorm(v));else return;
+ const o=own();if(el.dataset.hab)o.hab.push(Object.assign({n:v,x:0},imgW(o)));else if(el.dataset.me)pAdd(o.me,pNorm(v),imgW(o));else if(el.dataset.pa)pAdd(o.parts,pNorm(v),imgW(o));else return;   // [v2.8] "Por imagens": linha nova já vem da internet
  save();render();const n=document.querySelector(el.dataset.hab?"[data-hab]":el.dataset.me?"[data-me]":"[data-pa]");if(n)n.focus();
 });
 
@@ -195,24 +253,26 @@ Object.assign(A,{
  // [v2.3] espécie sem nome (un), tipo de estudo vindo do gênero e estruturas de morfologia externa (me)
  // [v2.7] situação/prioridade "Igual ao gênero", tipo de estudo mais comum no gênero, acesso ao material, seções,
  //        aviso de nome repetido e "Mover para outro gênero"
- addSp(){const g=gen(V.f,V.g),dd=g.st===DAD,v0={st:IGS(g),p:"",tp:tpL(tpMais(g)),cb:CBO[0],ac:ACS[0][1]};SVO.forEach(([k])=>{v0["s_"+k]=dd&&k!=="at"?"":"1"});
+ // [v2.8] espécie-tipo, prazo flexível e seções que seguem o tipo de estudo; sem "Acesso ao material" (agora na seção Material)
+ addSp(){const g=gen(V.f,V.g),dd=g.st===DAD,tp=tpMais(g),ext=tp===ME||tp===IMG,v0={st:IGS(g),p:"",tp:tpL(tp),cb:CBO[0]};SVO.forEach(([k])=>{v0["s_"+k]=dd&&k!=="at"?"":k==="dp"?(ext?"":"1"):k==="me"?(ext?"1":""):"1"});
   form("Nova espécie",sForm(g),v0,v=>{if(!v.n)return toast("Informe o nome");if(spDup(g,v.n))return;const s={id:uid(),parts:[],hab:[],me:[],tasks:[],nts:[]};spSave(g,s,v);g.spp.push(s);done()})},
- editSp(){const g=gen(V.f,V.g),s=own();form("Editar espécie",sForm(g),spVals(g,s),v=>{if(!v.n)return toast("Informe o nome");if(spDup(g,v.n,s))return;spSave(g,s,v);done()},()=>conf("Excluir a espécie "+s.n+" e todo o seu progresso?","Excluir",()=>rm("Espécie excluída",()=>{g.spp=g.spp.filter(x=>x!==s);V.s=null})),"",[{l:"Mover para outro gênero",f:()=>mvSp(g,s)}])},
+ // [v2.8] Concluído só sem pendências (o aviso diz o que falta)
+ editSp(){const g=gen(V.f,V.g),s=own();form("Editar espécie",sForm(g,s),spVals(g,s),v=>{if(!v.n)return toast("Informe o nome");if(sttOf(g,v)===GST[4]&&spStt(g,s)!==GST[4]){const P=pendSp(s);if(P.length)return pendWarn(P)}if(spDup(g,v.n,s))return;spSave(g,s,v);done()},()=>conf("Excluir a espécie "+s.n+" e todo o seu progresso?","Excluir",()=>rm("Espécie excluída",()=>{g.spp=g.spp.filter(x=>x!==s);V.s=null})),"",[{l:"Mover para outro gênero",f:()=>mvSp(g,s)}])},
  // [v2.7] limpar a tabela inteira (peças, estruturas ou habitus), com desfazer
  clr(el){const s=own(),k=el.dataset.i,L=s&&s[k];if(!L||!L.length)return;const nm={parts:"peças",me:"estruturas",hab:"posições de habitus"}[k];conf("Apagar as "+L.length+" "+nm+" desta espécie, com tudo o que foi marcado nelas?","Apagar",()=>rm("Tabela limpa",()=>{s[k]=[]}))},
  // [v1.2] peças (marcar etapa, remover, adicionar, dissecção completa ♂/♀) e habitus
  pt(el){const[i,k]=el.dataset.i.split("|"),p=own().parts[+i];p[k]=nxt(p[k]);save();render()},   // [v2.1] guarda a data em vez de 1 · [v2.4] 3 estados
  dp(el){const o=own(),i=+el.dataset.i;rm("Peça removida",()=>{o.parts.splice(i,1)})},
- ap(el){pAdd(own().parts,el.dataset.i);save();render()},   // [v2.3] entra junto do seu grupo
- apall(el){const s=own(),x=el.dataset.i==="M"?"♀":"♂";S.tpl.parts.forEach(n=>{if(!n.includes(x)&&!s.parts.some(p=>p.n===n))pAdd(s.parts,n)});save();render()},
+ ap(el){const s=own();pAdd(s.parts,el.dataset.i,imgW(s));save();render()},   // [v2.3] entra junto do seu grupo
+ apall(el){const s=own(),x=el.dataset.i==="M"?"♀":"♂";S.tpl.parts.forEach(n=>{if(!n.includes(x)&&!s.parts.some(p=>p.n===n))pAdd(s.parts,n,imgW(s))});save();render()},
  // [v2.3] morfologia externa: marcar etapa, remover, adicionar uma ou todas as estruturas
  mt(el){const[i,k]=el.dataset.i.split("|"),p=own().me[+i];p[k]=nxt(p[k]);save();render()},
  dm(el){const o=own(),i=+el.dataset.i;rm("Estrutura removida",()=>{o.me.splice(i,1)})},
- am(el){pAdd(own().me,el.dataset.i);save();render()},
- amall(){const s=own();S.tpl.me.forEach(n=>{if(!s.me.some(p=>p.n===n))pAdd(s.me,n)});save();render()},
+ am(el){const s=own();pAdd(s.me,el.dataset.i,imgW(s));save();render()},
+ amall(){const s=own();S.tpl.me.forEach(n=>{if(!s.me.some(p=>p.n===n))pAdd(s.me,n,imgW(s))});save();render()},
  hb(el){const h=own().hab[+el.dataset.i.split("|")[0]];h.x=nxt(h.x);save();render()},
  dh(el){const o=own(),i=+el.dataset.i;rm("Posição de habitus removida",()=>{o.hab.splice(i,1)})},
- ah(el){own().hab.push({n:el.dataset.i,x:0});save();render()},
+ ah(el){const s=own();s.hab.push(Object.assign({n:el.dataset.i,x:0},imgW(s)));save();render()},
  // [v2.4] seções retráteis da espécie · [v2.5] e do gênero (atos e checklist do gênero novo)
  sec(el){const[id,k]=el.dataset.i.split("|"),s=spc(V.f,V.g,id)||(V.g===id?gen(V.f,V.g):null);if(!s)return;s.op=s.op||{};s.op[k]=s.op[k]?0:1;saveUI();render()},
  // [v2.4] material-tipo: editar linha, nova linha, etapa (3 estados), excluir, localidade-tipo e observações
@@ -231,4 +291,7 @@ Object.assign(A,{
  mkf(){const s=own();form("Novo marcador",mkForm(),{m:S.tpl.mk[0],src:LAB},v=>{const m=v.m===OUTRO?v.mo:v.m;if(!m)return toast("Informe o marcador");s.mol.ms.push({id:uid(),m,g:v.src===GBK?1:0,acc:v.acc});done()})},
  mke(el){const s=own(),x=s.mol.ms[+el.dataset.i];if(!x)return;const inL=S.tpl.mk.includes(x.m);form("Editar marcador",mkForm(),{m:inL?x.m:OUTRO,mo:inL?"":x.m,src:x.g?GBK:LAB,acc:x.acc},v=>{const m=v.m===OUTRO?v.mo:v.m;if(!m)return toast("Informe o marcador");Object.assign(x,{m,g:v.src===GBK?1:0,acc:v.acc});if(x.g){x.p=0;x.s=0}done()},()=>rm("Marcador removido",()=>{s.mol.ms=s.mol.ms.filter(y=>y!==x)}))},
  mkd(el){const s=own(),i=+el.dataset.i;rm("Marcador removido",()=>{s.mol.ms.splice(i,1)})},
+ // [v2.8] janela da linha (habitus, peça ou estrutura): editar e nova imagem da internet
+ rwe(el){const[k,i]=el.dataset.i.split("|"),s=own(),x=s&&s[k]&&s[k][+i];if(x)rowForm(s,k,x)},
+ rwn(el){const s=own(),k=el.dataset.i;if(!s||!s[k])return;rowForm(s,k,k==="hab"?{n:"Dorsal",x:0,w:1}:{n:"",w:1},1)},
 });
