@@ -22,7 +22,22 @@ function empLotes(id){const r=[];S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>
 // nº de exemplares de uma lista de lotes; sem números, mostra a observação (ex.: "3 ♂, 2 ♀" vindo da versão antiga)
 const nEx=L=>L.reduce((n,l)=>n+(parseInt(l.n,10)||0),0);
 const exTxt=L=>{const n=nEx(L);if(n)return n+" ex.";if(L.length===1&&L[0].nt){const t=L[0].nt;return t.length>28?t.slice(0,27)+"…":t}return pl(L.length,"lote","lotes")};
-const loDesc=l=>[l.n?l.n+" ex.":"",l.sx&&l.sx!==SEXO[0]?l.sx:""].filter(Boolean).join(" · ");
+// [v2.9.1] EXEMPLARES POR SEXO: m machos, f fêmeas, u sexo desconhecido (n continua guardando o total, para as contas)
+const SXK=[["m","♂"],["f","♀"],["u","sex. desc."]];
+// registro antigo (nº + sexo) lido como os três números; null = "♂ e ♀" sem a divisão (fica como estava até ser editado)
+function loMFU(l){if(l.m!==undefined||l.f!==undefined||l.u!==undefined)return{m:l.m||"",f:l.f||"",u:l.u||""};
+ const n=l.n||"";return l.sx==="♂"?{m:n,f:"",u:""}:l.sx==="♀"?{m:"",f:n,u:""}:l.sx==="♂ e ♀"&&n?null:{m:"",f:"",u:n}}
+// "2 ♂" · "1 ♀" · "3 ex. (sex. desc.)" · "4 ex. (2 ♂, 1 ♀, 1 sex. desc.)"
+const loDesc=l=>{const x=loMFU(l);if(!x)return l.n+" ex. · ♂ e ♀";const P=SXK.filter(([k])=>+x[k]>0),t=P.reduce((a,[k])=>a+(+x[k]),0);
+ return!P.length?"":P.length>1?t+" ex. ("+P.map(([k,s])=>x[k]+" "+s).join(", ")+")":P[0][0]==="u"?t+" ex. (sex. desc.)":x[P[0][0]]+" "+P[0][1]};
+// campo com os três números lado a lado (janelas do material) e gravação (o total vai para n)
+const sxN=v=>["m","f","u"].reduce((a,k)=>a+Math.max(0,parseInt(v[k],10)||0),0);
+const sxFld=()=>({k:"sxn",l:"Nº de exemplares",t:"tri",o:[["m","♂ Machos"],["f","♀ Fêmeas"],["u","Sexo desc."]],x:v=>{const t=sxN(v);return t?"Total: "+pl(t,"exemplar","exemplares"):"Deixe em branco o que não souber."}});
+// aviso dos registros antigos "♂ e ♀" (sem a divisão), nas janelas que usam os três números
+const sxOld=l=>loMFU(l)?[]:[{k:"sxo",t:"note",l:"Registro anterior: <b>"+esc(l.n)+" ex., ♂ e ♀</b>, sem a divisão. Informe quantos são de cada sexo (em branco, fica como está)."}];
+function loSx(l,v){const q=k=>{const n=Math.max(0,parseInt(v[k],10)||0);return n?String(n):""},m=q("m"),f=q("f"),u=q("u");
+ if(!m&&!f&&!u&&!loMFU(l))return;   // "♂ e ♀" antigo e nenhum número novo: fica como estava
+ Object.assign(l,{m,f,u,n:sxN(v)?String(sxN(v)):""});delete l.sx}
 // prazo de devolução: "late" (atrasado) ou "soon" (dentro da antecedência do aviso)
 function empPrazo(e){if(!e||e.st===EST[2]||!e.dd)return"";const n=D8(e.dd)-D8(today());return n<0?"late":n<=(+e.av||30)?"soon":""}
 
@@ -64,9 +79,9 @@ function miForm(s){const was=isMI(s),K=was?acK(s):["iw"],v0={acn:s.acn||""};MIND
 // janela do lote (nv = novo: só entra na lista ao salvar); um empréstimo novo pode ser cadastrado na hora
 function loForm(s,l,nv){
  const act=S.emp.filter(e=>e.st!==EST[2]||e.id===l.e),labs=act.map(e=>empNome(e)+(e.dd?" · até "+fmt(e.dd):"")),cur=act.findIndex(e=>e.id===l.e);
- form(nv?(l.o==="e"?"Material de empréstimo":"Material próprio"):"Material da espécie",[{k:"o",l:"Origem",t:"sel",o:ORIG},{k:"e",l:"Empréstimo (se a origem for empréstimo)",t:"sel",o:labs.concat([NOVO_EMP])},{k:"n",l:"Nº de exemplares",t:"number"},{k:"sx",l:"Sexo",t:"sel",o:SEXO},{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo, localidade)",t:"area"}],
-  {o:ORIG[l.o==="e"?1:0],e:cur>=0?labs[cur]:labs[0]||NOVO_EMP,n:l.n,sx:l.sx||SEXO[0],nt:l.nt},
-  v=>{const fin=eid=>{Object.assign(l,{o:v.o===ORIG[1]?"e":"p",e:v.o===ORIG[1]?eid:"",n:v.n,sx:v.sx,nt:v.nt});if(nv){s.lo.push(l);miOff(s)}done()};   // [v2.8] com material, deixa de ser indisponível
+ form(nv?(l.o==="e"?"Material de empréstimo":"Material próprio"):"Material da espécie",[{k:"o",l:"Origem",t:"sel",o:ORIG},{k:"e",l:"Empréstimo (se a origem for empréstimo)",t:"sel",o:labs.concat([NOVO_EMP])},sxFld()].concat(sxOld(l),[{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo, localidade)",t:"area"}]),   // [v2.9.1] ♂, ♀ e sexo desconhecido
+  Object.assign({o:ORIG[l.o==="e"?1:0],e:cur>=0?labs[cur]:labs[0]||NOVO_EMP,nt:l.nt},loMFU(l)||{}),
+  v=>{const fin=eid=>{Object.assign(l,{o:v.o===ORIG[1]?"e":"p",e:v.o===ORIG[1]?eid:"",nt:v.nt});loSx(l,v);if(nv){s.lo.push(l);miOff(s)}done()};   // [v2.8] com material, deixa de ser indisponível
    if(v.o!==ORIG[1])return fin("");
    const i=labs.indexOf(v.e);if(i>=0)return fin(act[i].id);
    empForm({id:uid(),st:EST[1],dr:today(),av:30,pr:[]},e=>fin(e.id),1)},   // "+ Novo empréstimo": cadastra e depois guarda o lote
@@ -105,7 +120,7 @@ function openEmp(id){const r={tab:V.tab,f:V.f,g:V.g,u:V.u};V.eo=id;go("e");if(r.
 // ===== AÇÕES DESTA PARTE (botões com data-a="...") =====
 Object.assign(A,{
  // [v2.5] material da espécie: novo lote (sem empréstimo ativo, cadastra o empréstimo antes) e editar
- loa(el){const s=own(),o=el.dataset.i==="e"?"e":"p";if(!s||!s.lo)return;const l={id:uid(),o,e:"",n:"",sx:SEXO[0],nt:""};
+ loa(el){const s=own(),o=el.dataset.i==="e"?"e":"p";if(!s||!s.lo)return;const l={id:uid(),o,e:"",n:"",m:"",f:"",u:"",nt:""};
   if(o==="e"&&!S.emp.some(e=>e.st!==EST[2]))return empForm({id:uid(),st:EST[1],dr:today(),av:30,pr:[]},e=>{save();l.e=e.id;loForm(s,l,1)},1);
   loForm(s,l,1)},
  loe(el){const s=own(),l=s&&s.lo&&s.lo.find(x=>x.id===el.dataset.i);if(l)loForm(s,l)},
@@ -123,5 +138,5 @@ Object.assign(A,{
  epe(el){const[a,b]=el.dataset.i.split("|"),e=empById(a),p=e&&e.pr.find(x=>x.id===b);if(!p)return;const last=e.pr[e.pr.length-1]===p;   // a última prorrogação manda no prazo
   form("Prorrogação",[{k:"nd",l:"Novo prazo de devolução",t:"date"},{k:"d",l:"Data em que foi pedida ou concedida",t:"date"},{k:"nt",l:"Observação (opcional)",t:"area"}],{nd:p.nd,d:p.d,nt:p.nt},v=>{if(!v.nd)return toast("Informe o novo prazo");Object.assign(p,{nd:v.nd,d:v.d,nt:v.nt});if(last)e.dd=v.nd;done()},()=>rm("Prorrogação removida",()=>{e.pr=e.pr.filter(x=>x!==p);if(last&&p.ant)e.dd=p.ant}))},
  els(el){const e=empById(el.dataset.i),L=spAll();if(!e)return;if(!L.length)return toast("Cadastre a espécie primeiro (aba Grupos)");
-  form("Exemplares — "+esc(empNome(e)),[{k:"sp",l:"Espécie",t:"sel",o:L.map(x=>x.lab)},{k:"n",l:"Nº de exemplares",t:"number"},{k:"sx",l:"Sexo",t:"sel",o:SEXO},{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo)",t:"area"}],{sx:SEXO[0]},v=>{const x=L.find(y=>y.lab===v.sp);if(!x)return;x.s.lo.push({id:uid(),o:"e",e:e.id,n:v.n,sx:v.sx,nt:v.nt});miOff(x.s);done()})},
+  form("Exemplares — "+esc(empNome(e)),[{k:"sp",l:"Espécie",t:"sel",o:L.map(x=>x.lab)},sxFld(),{k:"nt",l:"Observações (ex.: montados, em álcool, nº de tombo)",t:"area"}],{},v=>{const x=L.find(y=>y.lab===v.sp);if(!x)return;const l={id:uid(),o:"e",e:e.id,nt:v.nt};loSx(l,v);x.s.lo.push(l);miOff(x.s);done()})},   // [v2.9.1] ♂, ♀ e sexo desconhecido
 });

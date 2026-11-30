@@ -18,7 +18,7 @@ const MOLST=[["p","P","Amplificação"],["s","S","Sequenciamento"],["l","L","Ali
 const LAB="Sequenciado por mim (laboratório)",GBK="Baixado do GenBank",OUTRO="Outro (digitar abaixo)";
 // [v2.4] seções da espécie, na ordem em que aparecem (cada uma pode ser desligada nas Configurações)
 // [v2.5] + atos nomenclaturais, checklist da espécie nova e material (as duas primeiras valem também no gênero)
-const SECS=[["at","Atos nomenclaturais (espécie e gênero)"],["nv","Checklist da espécie nova e do gênero novo"],["ty","Material-tipo"],["lo","Material (próprio e de empréstimo)"],["di","Distribuição geográfica"],["hb","Imagens de habitus"],["dp","Dissecção e preparação das peças"],["me","Morfologia externa"],["mo","Dados moleculares"],["ta","Atividades da espécie"],["nt","Diário de notas"]];
+const SECS=[["at","Atos nomenclaturais (espécie e gênero)"],["nv","Checklist da espécie nova e do gênero novo"],["ty","Material-tipo"],["lo","Material (próprio e de empréstimo)"],["di","Distribuição geográfica (espécie e gênero)"],["hb","Imagens de habitus"],["dp","Dissecção e preparação das peças"],["me","Morfologia externa"],["mo","Dados moleculares"],["ta","Atividades da espécie"],["nt","Diário de notas"]];
 // [v2.7] ACESSO AO MATERIAL da espécie: [código, texto, etiqueta (vazia = não aparece)]
 // [v2.8] escolhido na seção Material (botão "Material indisponível" e o motivo), não mais na janela da espécie;
 //        "Só imagens do tipo" e "Só imagens de outros exemplares" viraram "Só imagens da internet" (o exemplar-tipo
@@ -145,14 +145,17 @@ function rowForm(s,key,x,nv){const L=s[key],hb=key==="hab",old=x.n;
 const tyK=(s,r)=>r.r==="s"?(TYS[s.ty.pr]||"Outros exemplares da série"):(s.ty.pr||"Tipo");
 function tySum(s){const t=s.ty;if(!t.pr)return t.lt?"localidade-tipo: "+esc(t.lt):"não informado";const P=t.L.filter(r=>r.r==="p"),Q=t.L.filter(r=>r.r==="s");
  return esc(t.pr+(P.some(r=>r.dep)?" ("+P.map(r=>r.dep).filter(Boolean).join(", ")+")":"")+(Q.length?" + "+tyK(s,Q[0]).toLowerCase():""))}
-const tyDesc=r=>[r.n&&r.n!=="1"?r.n+" ex.":"",r.sx&&r.sx!==SEXO[0]?r.sx:"",r.dep].filter(Boolean).join(" · ");
+// [v2.9.1] síntipos, parátipos e paralectótipos (e outros exemplares da série): machos, fêmeas e sexo desconhecido,
+//          como no Material; holótipo, lectótipo e neótipo continuam com quantidade e sexo
+const tyTri=(s,r)=>r.r==="s"||s.ty.pr==="Síntipos";
+const tyDesc=(s,r)=>(tyTri(s,r)?[loDesc(r)]:[r.n&&r.n!=="1"?r.n+" ex.":"",r.sx&&r.sx!==SEXO[0]?r.sx:""]).concat([r.dep]).filter(Boolean).join(" · ");
 function tyH(s){const t=s.ty,sec=TYS[t.pr],cols=`grid-template-columns:minmax(0,1fr) repeat(${TYST.length},var(--tcw)) var(--tcx)`;
  let h=`<label class="kl">Tipo primário<select data-c="typr" data-s="${s.id}"><option value=""${t.pr?"":" selected"}>Não informado / não localizado</option>${TYP.map(x=>`<option${x===t.pr?" selected":""}>${x}</option>`).join("")}</select></label>`;
  // [v2.5] lectótipo/neótipo designado neste trabalho: entra nos atos nomenclaturais
  if(t.pr==="Lectótipo"||t.pr==="Neótipo")h+=`<label class="tyz"><input type="checkbox" data-a="tydz" data-i="${s.id}"${t.dz?" checked":""}><span>Designado neste trabalho (entra nos atos nomenclaturais)</span></label>`;
  if(t.pr){
   h+=`<div class="card"><div class="pg note" style="${cols}"><span></span>${TYST.map(x=>`<span style="text-align:center">${x[1]}</span>`).join("")}<span></span></div>`
-  +t.L.map((r,i)=>`<div class="pg" style="${cols}"><button class="tyl" data-a="tye" data-i="${i}"><b>${esc(tyK(s,r))}</b><small>${esc(tyDesc(r))||"toque para informar quantidade, sexo e depositário"}</small></button>${TYST.map(x=>tcB("tyc",i,x[0],r[x[0]],x[2])).join("")}<button class="ic" data-a="tyd" data-i="${i}">✕</button></div>`).join("")
+  +t.L.map((r,i)=>`<div class="pg" style="${cols}"><button class="tyl" data-a="tye" data-i="${i}"><b>${esc(tyK(s,r))}</b><small>${esc(tyDesc(s,r))||"toque para informar quantidade, sexo e depositário"}</small></button>${TYST.map(x=>tcB("tyc",i,x[0],r[x[0]],x[2])).join("")}<button class="ic" data-a="tyd" data-i="${i}">✕</button></div>`).join("")
   +`<div class="note" style="padding:6px 10px">Img imagem disponível · Ex examinado · F fotografado · D dissecado${naLeg()}</div></div>`;
   h+=`<div class="tools" style="flex-wrap:wrap">${t.pr==="Síntipos"?`<button class="sec" data-a="tya" data-i="p">+ Síntipos (outro depositário)</button>`:""}${sec?`<button class="sec" data-a="tya" data-i="s">+ ${sec}</button>`:""}</div>`;
   if(!sec)h+=`<p class="note">${t.pr==="Neótipo"?"O neótipo não tem tipos secundários.":"Síntipos são todos tipos primários. Se um lectótipo for designado, mude para Lectótipo: os demais passam a paralectótipos."}</p>`;
@@ -164,8 +167,11 @@ function setPr(s,v){const t=s.ty;t.pr=v;if(v){
  if(v==="Síntipos")t.L.forEach(r=>r.r="p");                       // síntipos: todos são primários
  else t.L.filter(r=>r.r==="p").slice(1).forEach(r=>r.r="s")}      // só um holótipo, lectótipo ou neótipo
  save();render()}
-function tyForm(s,r,nv){   // nv = linha nova: só entra na lista ao salvar
- form(tyK(s,r),[{k:"n",l:"Quantidade de exemplares"},{k:"sx",l:"Sexo",t:"sel",o:SEXO},{k:"dep",l:"Depositário (sigla da coleção, ex.: MZSP, NHMUK, MNHN)"},{k:"nt",l:"Observação (ex.: designado por..., etiquetas, condição)",t:"area"}],{n:r.n,sx:r.sx||SEXO[0],dep:r.dep,nt:r.nt},v=>{Object.assign(r,{n:v.n,sx:v.sx,dep:v.dep,nt:v.nt});if(nv)s.ty.L.push(r);done()},nv?null:()=>rm("Linha do material-tipo removida",()=>{s.ty.L=s.ty.L.filter(y=>y!==r)}))}
+function tyForm(s,r,nv){const tri=tyTri(s,r);   // nv = linha nova: só entra na lista ao salvar · [v2.9.1] tri = ♂, ♀ e sexo desconhecido
+ form(tyK(s,r),(tri?[sxFld()].concat(sxOld(r)):[{k:"n",l:"Quantidade de exemplares"},{k:"sx",l:"Sexo",t:"sel",o:SEXO}]).concat([{k:"dep",l:"Depositário (sigla da coleção, ex.: MZSP, NHMUK, MNHN)"},{k:"nt",l:"Observação (ex.: designado por..., etiquetas, condição)",t:"area"}]),
+  Object.assign({n:r.n,sx:r.sx||SEXO[0],dep:r.dep,nt:r.nt},tri?loMFU(r)||{}:{}),
+  v=>{if(tri){Object.assign(r,{dep:v.dep,nt:v.nt});loSx(r,v)}else Object.assign(r,{n:v.n,sx:v.sx,dep:v.dep,nt:v.nt});if(nv)s.ty.L.push(r);done()},
+  nv?null:()=>rm("Linha do material-tipo removida",()=>{s.ty.L=s.ty.L.filter(y=>y!==r)}))}
 
 // ===== DISTRIBUIÇÃO GEOGRÁFICA =====
 // [v2.4] DISTRIBUIÇÃO GEOGRÁFICA da espécie; a do gênero junta a manual e (se marcado) a das espécies

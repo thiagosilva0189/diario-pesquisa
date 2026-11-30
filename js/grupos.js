@@ -23,6 +23,9 @@ function gResumo(g){if(!g.spp.length)return"";
  const tk=Object.keys(T).sort((a,b)=>(a===""?9:TPO.findIndex(x=>x[0]===a))-(b===""?9:TPO.findIndex(x=>x[0]===b)));
  let h=tk.length?`<div class="tps"><small>Tipo de estudo das espécies</small>${tk.map(t=>`<span class="chip ${t?"blue":"gray"}">${esc(t?tpChip(t):"Não definido")} · ${T[t]}</span>`).join("")}</div>`:"";
  return h+`<div class="tps"><small>Situação das espécies</small>${GST.filter(st=>Z[st]).map(st=>`<span class="chip ${gc(st)}">${esc(st)} · ${Z[st]}</span>`).join("")}</div>`}
+// [v2.9.1] DISTRIBUIÇÃO DO GÊNERO numa seção retrátil: a do próprio gênero e, se marcado, a das espécies
+function gdH(g){const L=gDist(g),n=uniqA([].concat(...g.spp.map(s=>areas(s.dist)))).length;
+ return(L.length?`<div>${distChips(L)}</div>`:`<p class="note">Ainda não informada.</p>`)+(g.dsp&&n?`<p class="note">Inclui ${pl(n,"área informada nas espécies","áreas informadas nas espécies")}.</p>`:"")+`<div class="tools"><button class="sec" data-a="edgd">${L.length?"Editar distribuição":"+ Informar distribuição"}</button></div>`}
 // [v2.8] linha "Espécie-tipo" no alto do gênero
 const tspH=g=>{const t=g.spp.find(s=>s.tsp);return t?`<div class="gdist gtsp"><small>Espécie-tipo</small><span>${spH(g,t,1)}${authH(t)}</span></div>`:""};
 // [v2.8] o que falta no gênero para ficar Concluído: atividades do gênero e pendências das espécies (as "Apenas dados"
@@ -35,12 +38,17 @@ function pendGen(g){const R=[],T=g.tasks.filter(t=>t.s!==STAT[2]).map(t=>"“"+t
 function vGen(){
  const F=fam(V.f),g=gen(V.f,V.g);if(!g){V.g=null;return vGroups()}
  const x=grById(F,g.gr),dd=g.st===DAD;
- let h=`<h2>${gl(g)}${authH(g)}</h2><div>${x?`<span class="chip">${esc(grl(x))}</span>`:""}<span class="chip ${gc(g.st)}">${esc(g.st)}</span>${!dd&&g.p?`<span class="chip ${pc(g.p)}">Prioridade ${esc(g.p.toLowerCase())}</span>`:""}${atChips(g)}${msChips(g)}${g.sp?`<span class="chip">${esc(g.sp)} spp. (estimado)</span>`:""}</div>${tspH(g)}${gDist(g).length?`<div class="gdist"><small>Distribuição</small>${distChips(gDist(g))}</div>`:""}${g.nt?`<p class="note">${esc(g.nt)}</p>`:""}${dd?"":prog(g)+fcLineG(g)}${gResumo(g)}`;   // [v2.6] previsão de término da bancada
+ let h=`<h2>${gl(g)}${authH(g)}</h2><div>${x?`<span class="chip">${esc(grl(x))}</span>`:""}<span class="chip ${gc(g.st)}">${esc(g.st)}</span>${!dd&&g.p?`<span class="chip ${pc(g.p)}">Prioridade ${esc(g.p.toLowerCase())}</span>`:""}${atChips(g)}${msChips(g)}${g.sp?`<span class="chip">${esc(g.sp)} spp. (estimado)</span>`:""}</div>${tspH(g)}${g.nt?`<p class="note">${esc(g.nt)}</p>`:""}${dd?"":prog(g)+fcLineG(g)}${gResumo(g)}`;   // [v2.6] previsão de término da bancada
  h+=`<div class="tools"><button class="sec" data-a="addSp">+ Espécie</button><button class="sec" data-a="editGen">Editar gênero</button></div>`;
  h+=accH(g,"at","Atos nomenclaturais do gênero",atSum(g),()=>atH(g))+(atHas(g,"gnn")?accH(g,"nv","Checklist do gênero novo",nvSum(g),()=>nvH(g)):"");   // [v2.5]
+ h+=accH(g,"di","Distribuição geográfica",esc(gDist(g).join("; "))||"não informada",()=>gdH(g));   // [v2.9.1] antes ficava sempre aberta no alto
  // [v2.8] lista de espécies numa faixa (fica presa no alto ao rolar) e numa bandeja própria; cor da situação na lateral
  //        (aberta, só no cabeçalho) e selo da espécie-tipo
- h+=`<div class="splh"><span class="spt">Espécies de ${gnH(g)}<b>${g.spp.length}</b></span>${g.spp.length>1?`<button class="lnk" data-a="ordG">Ordenar</button>`:""}${g.spp.length?`<button class="lnk" data-a="tgs">${g.spp.some(s=>s.o)?"Fechar todas":"Abrir todas"}</button>`:""}</div><div class="spl">`+(g.spp.map(s=>`<section class="card spc st-${gc(spStt(g,s))}"><div class="fh" data-a="os" data-i="${s.id}"><b>${spH(g,s)}${authH(s)}${s.tsp?'<span class="tsp" title="Espécie-tipo do gênero">espécie-tipo</span>':""}</b><span>${s.o?"▾":"▸"}</span></div>${s.o?`<div class="spb" data-sp="${s.id}">${vSp(s,g)}</div>`:`<div class="gen" style="border-top:0;padding-top:0" data-a="os" data-i="${s.id}">${spChips(g,s)}${spStt(g,s)===DAD?"":prog(s)}</div>`}</section>`).join("")||'<div class="empty">Nenhuma espécie ainda. Toque no + para adicionar.</div>')+`</div>`;
+ // [v2.9.1] ordem automática refeita antes de mostrar (prazos e situações podem ter mudado); "tocar na ordem" troca a
+ //          lista por uma lista numerada; o botão Ordenar mostra a ordem automática escolhida; espécie fechada mostra a nota
+ if(g.so&&g.so.k)spSort(g);if(V.num&&V.num.g!==g.id)V.num=null;
+ if(V.num)return h+numH(g,V.num.L)+`<div class="grp gft">Atividades do gênero</div>`+tasksH(g)+notesH(g);
+ h+=`<div class="splh"><span class="spt">Espécies de ${gnH(g)}<b>${g.spp.length}</b></span>${g.spp.length>1?`<button class="lnk" data-a="ordG">${g.so&&g.so.k?"↕ "+SOL[g.so.k]:"Ordenar"}</button>`:""}${g.spp.length?`<button class="lnk" data-a="tgs">${g.spp.some(s=>s.o)?"Fechar todas":"Abrir todas"}</button>`:""}</div><div class="spl">`+(g.spp.map(s=>`<section class="card spc st-${gc(spStt(g,s))}"><div class="fh" data-a="os" data-i="${s.id}"><b>${spH(g,s)}${authH(s)}${s.tsp?'<span class="tsp" title="Espécie-tipo do gênero">espécie-tipo</span>':""}</b><span>${s.o?"▾":"▸"}</span></div>${s.o?`<div class="spb" data-sp="${s.id}">${vSp(s,g)}</div>`:`<div class="gen" style="border-top:0;padding-top:0" data-a="os" data-i="${s.id}">${s.nt?`<p class="spnt">${esc(s.nt)}</p>`:""}${spChips(g,s)}${spStt(g,s)===DAD?"":prog(s)}</div>`}</section>`).join("")||'<div class="empty">Nenhuma espécie ainda. Toque no + para adicionar.</div>')+`</div>`;
  return h+`<div class="grp gft">Atividades do gênero</div>`+tasksH(g)+notesH(g);
 }
 
@@ -150,6 +158,8 @@ Object.assign(A,{
  // [v2.7] prioridade média por padrão; "Apenas dados" fica sem prioridade; o tipo de estudo é de cada espécie
  addGen(el){const[fi,xi]=el.dataset.i.split("|"),f=fam(fi),x=xi&&grById(f,xi);form("Novo gênero",gForm(f),{st:GST[0],p:PMED,dsp:"1",gr:x?grPath(f,x):"(nenhum)"},v=>{if(!v.n)return;if(f.g.some(y=>nz(y.n)===nz(v.n))&&!(cb&&cb.dupOk===nz(v.n))){if(cb)cb.dupOk=nz(v.n);return toast("Já existe o gênero "+v.n+" nesta família. Toque em Salvar de novo para continuar assim mesmo.")}f.g.push({id:uid(),n:v.n,un:v.un?1:0,est:TPO[0][0],au:v.au,an:v.an,st:v.st,p:v.st===DAD?"":v.p||PMED,sp:v.sp,dist:v.dist,dsp:v.dsp?1:0,nt:v.nt,gr:grId(f,v.gr),tasks:[],spp:[],nts:[]});f.o=1;done()})},
  editGen(){const f=fam(V.f),g=gen(V.f,V.g);form("Editar gênero",gForm(f),{n:g.n,un:g.un?"1":"",au:g.au,an:g.an,st:g.st,p:g.p||PMED,sp:g.sp,dist:g.dist,dsp:g.dsp?"1":"",nt:g.nt,gr:grLab(f,g.gr)},v=>{if(!v.n)return;if(v.st===GST[4]&&g.st!==GST[4]){const P=pendGen(g);if(P.length)return pendWarn(P)}Object.assign(g,{n:v.n,un:v.un?1:0,au:v.au,an:v.an,st:v.st,p:v.st===DAD?"":v.p||PMED,sp:v.sp,dist:v.dist,dsp:v.dsp?1:0,nt:v.nt,gr:grId(f,v.gr)});done()},()=>conf("Excluir o gênero "+g.n+", com "+g.spp.length+" espécie(s) e todo o progresso?","Excluir",()=>rm("Gênero excluído",()=>{f.g=f.g.filter(x=>x!==g);V.g=null})))},
+ // [v2.9.1] distribuição do gênero direto da seção retrátil (os mesmos campos do Editar gênero)
+ edgd(){const g=gen(V.f,V.g);if(!g)return;form("Distribuição do gênero",[{k:"dist",l:"Áreas do gênero, separadas por ponto e vírgula ou uma por linha (ex.: Neotropical; Brasil: SP, RJ)",t:"area"},{k:"dsp",l:"Somar também a distribuição das espécies",t:"chk"}],{dist:g.dist,dsp:g.dsp?"1":""},v=>{g.dist=v.dist;g.dsp=v.dsp?1:0;done()})},
  // [v2.4] família: ver tudo numa tela ou por subgrupos
  fvw(el){const f=fam(el.dataset.i);f.vw=navMode(f)?"lista":"nav";saveUI();render()},
  // [v2.7] Grupos: Em estudo | Todos

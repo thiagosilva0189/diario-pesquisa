@@ -1111,3 +1111,33 @@ button.sqk:active{background:var(--accb);color:var(--acc)}
 /* habitus: o campo ocupa a linha toda e o botão "+ Imagem obtida" vai para baixo */
 .hbadd{flex-wrap:wrap;row-gap:8px}
 .hbadd .addsub{flex:1 1 100%}
+
+/* =====================================================================
+   [v2.9.1] nota da espécie fechada, três números lado a lado (♂ ♀ sexo
+   desconhecido), ordem das espécies (janela e "tocar na ordem")
+   ===================================================================== */
+/* espécie fechada: a nota (Editar espécie › Notas) logo abaixo do nome, numa linha só (com … no fim) */
+.spc .spnt{margin:-3px 0 8px;font-size:13px;line-height:1.4;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* três números numa linha (material: machos, fêmeas, sexo desconhecido) */
+.sheet .ftri{margin-bottom:12px}
+.sheet .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sheet .tri label{margin:0;text-align:center}
+.sheet .tri label>span{display:block;margin:0 0 5px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.sheet .tri input{margin:0;text-align:center;font-size:19px;font-weight:600;padding:11px 4px;-moz-appearance:textfield}
+.sheet .tri input::-webkit-inner-spin-button,.sheet .tri input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.sheet .trit{display:block;margin-top:6px;font-size:12.5px;color:var(--mut)}
+/* janela "Ordem das espécies": botões do modo manual dentro da nota */
+.sheet .fnote .sobt{display:flex;gap:8px;margin-top:10px}
+.sheet .fnote .sobt .sec{flex:1;min-height:40px;padding:7px 10px;font-size:14px}
+/* "tocar na ordem": faixa com Aplicar e lista numerada */
+.splh .lnk.ok{margin-left:4px;background:#ecc06a;color:#1d2a20;border-radius:99px;padding:6px 13px;font-weight:700}
+.nml{display:flex;flex-direction:column;gap:7px;padding-bottom:9px}
+.nmr{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.nmr b{flex:1;min-width:0;font:600 16.5px/1.25 var(--serif)}
+.nmr .tsp{flex:none}
+.nmb{flex:none;width:32px;height:32px;border-radius:50%;border:2px dashed var(--line2);display:grid;place-items:center;font:700 15px/1 var(--sans);color:#fff}
+.nmr.on{border-color:var(--amb);background:var(--ambb)}
+.nmr.on .nmb{border:0;background:var(--amb)}
+.nmr:active{filter:brightness(.97)}
+.nmi{margin:0;padding:0 4px 3px;font-size:13px;line-height:1.4;color:var(--mut)}
+.nmi .lnk{font-size:13px;padding:0 2px;font-weight:700}

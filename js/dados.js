@@ -231,6 +231,9 @@ function fix(){ // completa dados antigos com os campos novos
   if(S.v<8&&s.d){const k=s.tp===ME||s.tp===IMG||(s.hid&&s.hid.dp)?"i":"d";if(!z[k].d)Object.assign(z[k],{d:s.d,fx:s.dfx?1:0},s.sqo?{sqo:s.sqo}:{})}
   if(S.v<8){delete s.d;delete s.dfx;delete s.sqo}})));
  if(S.v<8)S.v=8;
+ // [v2.9.1] ORDEM DAS ESPÉCIES do gênero (so): k = critério ("" = manual), tp = espécie-tipo primeiro, un = sem nome no fim;
+ //          a ordem automática é refeita a cada mudança (spSort fica no menu.js, junto da tela Organizar)
+ S.f.forEach(f=>f.g.forEach(g=>{g.so=g.so||{k:""};if(g.so.k&&typeof spSort==="function")spSort(g)}));
 }
 fix();
 // [v1.0] tela atual (aba, família, gênero, busca) · [v1.3] u = atividades da família/gerais
@@ -246,6 +249,7 @@ V.eo=null;V.mo=null;V.nvk="";   // [v2.5] empréstimo e matriz abertos; tipo de 
 V.fq="";V.fqg="";V.po=null;V.wo=null;V.tlo=null;V.rm="p";V.rg="s";V.rto=0;
 V.pl=null;   // [v2.7] planilha lida, à espera da confirmação da importação
 V.tq="s";V.as="cal";V.sqc=null;   // [v2.8] subaba de Tarefas (s sequência, b bancada) e da Agenda (cal, cd); datas que mudaram ao arrastar
+V.num=null;   // [v2.9.1] "tocar na ordem": gênero e espécies já tocadas ({g, L})
 V.fqx={};V.gret=null;   // [v2.9] espécies abertas na Bancada (mais de 3 itens) e tela para onde a seta volta depois de abrir uma espécie
 // [v2.0] área que rola (usada pelos gestos de deslizar e pelo arrastar da tela Organizar)
 const pane=$("#app");
@@ -291,20 +295,23 @@ function prog(o){const[d,n]=units(o);return pgb(d,n)+`<small class="pgc">${n?d+"
 //        e t:"note" (só texto) · vis(v) = mostra o campo só quando der verdadeiro · on(el) = roda quando o campo muda
 // [v2.9] campo de data com botão ✕ (limpar) · t:"dz" = data + ✕ + caixinha "flexível" (fk = nome da caixinha) numa linha;
 //        lf(v) = texto do campo que muda conforme o resto do formulário
+// [v2.9.1] t:"tri" = três números lado a lado (o = [[nome,texto]]; x(v) = linha de baixo, ex.: o total);
+//          enterkeyhint="done": a tecla Enter do teclado do celular vira ✓ e salva (ver o ouvinte de Enter abaixo)
 function fld(f,v){const at=`data-f="${f.k||""}"`;
  if(f.t==="date")return`<label ${at}>${f.l}<span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span></label>`;
  if(f.t==="dz")return`<div class="dzr" ${at}><span class="dzl">${f.lf?f.lf(v):f.l}</span><div class="dzi"><span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span><label class="dzf"><input type="checkbox" name="${f.fk}"${v[f.fk]?" checked":""}><span>↔ flexível</span></label></div></div>`;
  if(f.t==="chk")return`<label class="ck" ${at}><input type="checkbox" name="${f.k}"${v[f.k]?" checked":""}><span>${f.l}</span></label>`;
  if(f.t==="note")return`<p class="fnote" ${at}>${f.l}</p>`;
  if(f.t==="cks")return`<div class="ckg" ${at}><small>${f.l}</small>${f.o.map(([k,l,c])=>`<label class="ck${c?" "+c:""}"><input type="checkbox" name="${k}"${v[k]?" checked":""}><span>${esc(l)}</span></label>`).join("")}${f.x?`<p>${f.x}</p>`:""}</div>`;
+ if(f.t==="tri")return`<div class="ftri" ${at}><span class="dzl">${f.l}</span><div class="tri">${f.o.map(([k,l])=>`<label><span>${l}</span><input name="${k}" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="done" value="${esc(v[k])}"></label>`).join("")}</div>${f.x?`<small class="trit">${f.x(v)}</small>`:""}</div>`;
  if(f.t==="pick")return`<div class="flb" ${at}><span>${f.l}</span><input type="hidden" name="${f.k}" value="${esc(v[f.k])}"><span class="pick">${f.o.map(([x,l,c])=>`<button type="button" class="${c||""}${x===(v[f.k]||"")?" on":""}" data-a="pk" data-i="${esc(x)}">${esc(l)}</button>`).join("")}</span></div>`;
- return`<label ${at}>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(v[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===v[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" value="${esc(v[f.k])}">`}</label>`}
+ return`<label ${at}>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(v[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===v[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" enterkeyhint="done" value="${esc(v[f.k])}">`}</label>`}
 function form(title,fields,vals,ok,del,dl,ex){   // [v2.4] ex = botões extras [{l:texto,f:função}]
  $("#modal").innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(f=>fld(f,vals)).join("")}<div class="r"><button class="pri" data-a="ok">Salvar</button><button class="sec" data-a="cancel">Cancelar</button>${del?`<button class="dng" data-a="del">${dl||"Excluir"}</button>`:""}${(ex||[]).map((x,j)=>`<button class="sec" data-a="fx" data-i="${j}">${esc(x.l)}</button>`).join("")}</div></div>`;
  $("#modal").classList.add("on");cb={ok,del,fx:ex,F:fields};fvis();syncHist();
 }
 // [v2.7] mostra/esconde os campos que dependem de outros (ex.: sem prioridade em "Apenas dados")
-function fvis(){if(!cb||!cb.F)return;const v=vals();cb.F.forEach(f=>{const el=$(`#modal [data-f="${f.k}"]`);if(!el)return;if(f.vis)el.hidden=!f.vis(v);if(f.lf){const l=el.querySelector(".dzl");if(l)l.textContent=f.lf(v)}})}   // [v2.9] lf = texto que acompanha o formulário
+function fvis(){if(!cb||!cb.F)return;const v=vals();cb.F.forEach(f=>{const el=$(`#modal [data-f="${f.k}"]`);if(!el)return;if(f.vis)el.hidden=!f.vis(v);if(f.lf){const l=el.querySelector(".dzl");if(l)l.textContent=f.lf(v)}if(f.t==="tri"&&f.x){const t=el.querySelector(".trit");if(t)t.textContent=f.x(v)}})}   // [v2.9] lf = texto que acompanha o formulário · [v2.9.1] total do campo "tri"
 const closeM=()=>{$("#modal").classList.remove("on");cb=null;syncHist()};
 // [v2.8] aviso dentro da janela (antes do campo Situação): o que impede marcar como Concluído
 function pendWarn(P){let w=$("#modal .fwarn");if(!w){w=document.createElement("div");w.className="fwarn";const f=$('#modal [data-f="st"]')||$("#modal .sheet h3");f.parentNode.insertBefore(w,f)}
@@ -317,8 +324,15 @@ $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});
 // [v2.7] um campo mudou: roda a reação dele (on) e atualiza os campos que dependem dele
 $("#modal").addEventListener("change",e=>{const n=e.target.name,f=cb&&cb.F&&cb.F.find(x=>x.k===n);if(f&&f.on)f.on(e.target);fvis()});
 // [v2.7] filtro das listas grandes de caixinhas (ex.: Associar táxons): esconde o que não combina, sem desmarcar
-$("#modal").addEventListener("input",e=>{if(!e.target.classList.contains("ckq"))return;const q=nz(e.target.value.trim());
+$("#modal").addEventListener("input",e=>{if(e.target.closest(".tri"))return fvis();   // [v2.9.1] total enquanto digita
+ if(!e.target.classList.contains("ckq"))return;const q=nz(e.target.value.trim());
  document.querySelectorAll("#modal .ckg").forEach(g=>{let k=0;g.querySelectorAll("label.ck").forEach(l=>{const ok=!q||nz(l.textContent).includes(q);l.hidden=!ok;if(ok)k++});g.hidden=!k})});
+// [v2.9.1] ENTER num campo de uma linha = botão principal da janela (Salvar). Nas caixas de texto grandes
+//          o Enter continua pulando linha (no computador, Ctrl+Enter salva); no filtro das listas, só fecha o teclado.
+//          Nas confirmações de exclusão o botão é de perigo (não é o principal), então o Enter não exclui nada.
+$("#modal").addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter")return;
+ if(t.tagName==="TEXTAREA"?!(e.ctrlKey||e.metaKey):t.tagName!=="INPUT"||/^(checkbox|radio|button|hidden|file)$/.test(t.type))return;
+ e.preventDefault();if(t.classList.contains("ckq"))return t.blur();const b=$("#modal .sheet>.r .pri");if(b){t.blur();b.click()}});
 // [v1.2] botões de 1 clique (modelos)
 const chip=(a,i,t)=>`<button class="chip" data-a="${a}" data-i="${esc(i)}">+ ${esc(t==null?i:t)}</button>`;
 

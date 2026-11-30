@@ -191,10 +191,19 @@
 //       ou fotografias)". Origem das imagens: "IMAGEM OBTIDA" (artigos,
 //       internet, outra pessoa...). VÁRIAS LINHAS DE UMA VEZ, separadas por
 //       vírgula ou ponto e vírgula.
+// v2.9.1 (30/11) ENTER salva as janelas de acréscimo e edição (nas caixas de
+//       texto grandes continua pulando linha; no computador, Ctrl+Enter salva).
+//       Distribuição do gênero numa SEÇÃO RETRÁTIL. Espécie fechada mostra a
+//       NOTA logo abaixo do nome, numa linha. MATERIAL POR SEXO: machos, fêmeas
+//       e sexo desconhecido lado a lado (também em síntipos, parátipos e
+//       paralectótipos). ORDEM DAS ESPÉCIES sem arrastar: automática
+//       (alfabética, ano de descrição, prioridade, situação ou prazo; espécie-
+//       tipo em primeiro e sem nome no fim, se quiser), guardada no gênero, ou
+//       TOCANDO NA SEQUÊNCIA desejada.
 //
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.9";   // mude aqui quando atualizar o app
+const VERSAO="2.9.1";   // mude aqui quando atualizar o app

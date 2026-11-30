@@ -16,7 +16,7 @@ const TABS=["g","p","q","a","h","x","i","w","e","t","n","r","l","o","m","b","k",
 const SUBT="mbsrokzexiwtln";   // telas da aba Mais (têm a seta de voltar) · [v2.8] sem f (Fila) e c (Contagem) · [v2.9] + n
 const OLDT={f:["q","tq","b"],c:["a","as","cd"]};   // [v2.8] telas antigas → aba e subaba novas
 let dir=0;
-function go(t){if(OLDT[t]){const[a,k,v]=OLDT[t];V[k]=v;t=a}if(t!==V.tab)V.sqc=null;dir=Math.sign(TABS.indexOf(t)-TABS.indexOf(V.tab));V.tab=t;V.g=null;V.s=null;V.u=null;V.ret=null;V.gret=null;V.hs=[];render();$("#app").scrollTop=0}   // [v2.9] gret: esquece a volta
+function go(t){if(OLDT[t]){const[a,k,v]=OLDT[t];V[k]=v;t=a}if(t!==V.tab)V.sqc=null;dir=Math.sign(TABS.indexOf(t)-TABS.indexOf(V.tab));V.tab=t;V.g=null;V.s=null;V.u=null;V.ret=null;V.gret=null;V.num=null;V.hs=[];render();$("#app").scrollTop=0}   // [v2.9] gret: esquece a volta · [v2.9.1] sai do "tocar na ordem"
 // títulos das telas: Backup b [v1.1] · Modelos m [v1.2] · Contagem c [v1.4] · Agenda a [v1.8] · Sobre s [v1.10] · Relatório r e Organizar o [v2.1] · Google Agenda k [v2.2]
 const TTL={p:"Painel",q:"Tarefas",h:"Mais",m:"Modelos",b:"Backup",s:"Sobre o app",a:"Agenda",r:"Relatório",o:"Organizar",k:"Google",z:"Configurações",e:"Empréstimos",x:"Matrizes de caracteres",f:"Fila de bancada",i:"Pranchas",w:"Manuscritos",t:"Linha do tempo",l:"Planilhas",n:"Espécies a planejar"};   // [v2.9] n   // [v2.3] k = conta Google · [v2.5] e, x · [v2.6] f, i, w, t · [v2.7] Painel e Planilhas
 // [v2.7] APARÊNCIA: a figura do grupo de estudo troca o logo, o ícone da aba Grupos e a figura das telas vazias
