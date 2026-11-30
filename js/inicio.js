@@ -10,14 +10,15 @@
 //        subaba de Tarefas
 // ----- abas, deslize e animação -----
 // [v2.0?] troca de aba com animação para o lado certo · lista de telas: r e o [v2.1], k [v2.2]
-const TABS=["g","p","q","a","h","x","i","w","e","t","r","l","o","m","b","k","z","s"];   // [v2.4] z = Configurações · [v2.5] e = Empréstimos, x = Matrizes
+const TABS=["g","p","q","a","h","x","i","w","e","t","n","r","l","o","m","b","k","z","s"];   // [v2.4] z = Configurações · [v2.5] e = Empréstimos, x = Matrizes
 // [v2.6] i = Pranchas, w = Manuscritos, t = Linha do tempo · [v2.7] l = Planilhas · [v2.8] q = Tarefas, h = Mais
-const SUBT="mbsrokzexiwtl";   // telas da aba Mais (têm a seta de voltar) · [v2.8] sem f (Fila) e c (Contagem)
+// [v2.9] n = Espécies a planejar
+const SUBT="mbsrokzexiwtln";   // telas da aba Mais (têm a seta de voltar) · [v2.8] sem f (Fila) e c (Contagem) · [v2.9] + n
 const OLDT={f:["q","tq","b"],c:["a","as","cd"]};   // [v2.8] telas antigas → aba e subaba novas
 let dir=0;
-function go(t){if(OLDT[t]){const[a,k,v]=OLDT[t];V[k]=v;t=a}if(t!==V.tab)V.sqc=null;dir=Math.sign(TABS.indexOf(t)-TABS.indexOf(V.tab));V.tab=t;V.g=null;V.s=null;V.u=null;V.ret=null;V.hs=[];render();$("#app").scrollTop=0}
+function go(t){if(OLDT[t]){const[a,k,v]=OLDT[t];V[k]=v;t=a}if(t!==V.tab)V.sqc=null;dir=Math.sign(TABS.indexOf(t)-TABS.indexOf(V.tab));V.tab=t;V.g=null;V.s=null;V.u=null;V.ret=null;V.gret=null;V.hs=[];render();$("#app").scrollTop=0}   // [v2.9] gret: esquece a volta
 // títulos das telas: Backup b [v1.1] · Modelos m [v1.2] · Contagem c [v1.4] · Agenda a [v1.8] · Sobre s [v1.10] · Relatório r e Organizar o [v2.1] · Google Agenda k [v2.2]
-const TTL={p:"Painel",q:"Tarefas",h:"Mais",m:"Modelos",b:"Backup",s:"Sobre o app",a:"Agenda",r:"Relatório",o:"Organizar",k:"Google",z:"Configurações",e:"Empréstimos",x:"Matrizes de caracteres",f:"Fila de bancada",i:"Pranchas",w:"Manuscritos",t:"Linha do tempo",l:"Planilhas"};   // [v2.3] k = conta Google · [v2.5] e, x · [v2.6] f, i, w, t · [v2.7] Painel e Planilhas
+const TTL={p:"Painel",q:"Tarefas",h:"Mais",m:"Modelos",b:"Backup",s:"Sobre o app",a:"Agenda",r:"Relatório",o:"Organizar",k:"Google",z:"Configurações",e:"Empréstimos",x:"Matrizes de caracteres",f:"Fila de bancada",i:"Pranchas",w:"Manuscritos",t:"Linha do tempo",l:"Planilhas",n:"Espécies a planejar"};   // [v2.9] n   // [v2.3] k = conta Google · [v2.5] e, x · [v2.6] f, i, w, t · [v2.7] Painel e Planilhas
 // [v2.7] APARÊNCIA: a figura do grupo de estudo troca o logo, o ícone da aba Grupos e a figura das telas vazias
 //        (Besouros = os desenhos originais); interface compacta. Vale também quando a sincronização traz a escolha.
 const LOGO0=$("#logo").innerHTML,TABG0=$('#tabs [data-i="g"] .ti').innerHTML;
@@ -34,7 +35,7 @@ function render(){
  const tb=SUBT.includes(V.tab)?"h":V.tab;   // [v2.8] as telas da aba Mais acendem o ícone Mais
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.i===tb));
  const a=$("#app");
- a.innerHTML=V.tab==="g"?(V.u?vSup():V.g?vGen():vGroups()):V.tab==="p"?vDash():V.tab==="q"?vTar():V.tab==="a"?vAgT():V.tab==="h"?vHub():V.tab==="m"?vTpl():V.tab==="s"?vAbout():V.tab==="r"?vRep():V.tab==="o"?vOrg():V.tab==="k"?vK():V.tab==="z"?vCfg():V.tab==="e"?vEmp():V.tab==="x"?vMx():V.tab==="i"?vPr():V.tab==="w"?vMs():V.tab==="t"?vTl():V.tab==="l"?vPla():vBackup();   // [v2.5] Empréstimos e Matrizes · [v2.6] Pranchas, Manuscritos, Linha do tempo · [v2.7] Planilhas · [v2.8] Tarefas, Agenda com Contagens e Mais
+ a.innerHTML=V.tab==="g"?(V.u?vSup():V.g?vGen():vGroups()):V.tab==="p"?vDash():V.tab==="q"?vTar():V.tab==="a"?vAgT():V.tab==="h"?vHub():V.tab==="m"?vTpl():V.tab==="s"?vAbout():V.tab==="r"?vRep():V.tab==="o"?vOrg():V.tab==="k"?vK():V.tab==="z"?vCfg():V.tab==="e"?vEmp():V.tab==="x"?vMx():V.tab==="i"?vPr():V.tab==="w"?vMs():V.tab==="t"?vTl():V.tab==="l"?vPla():V.tab==="n"?vPlan():vBackup();   // [v2.5] Empréstimos e Matrizes · [v2.6] Pranchas, Manuscritos, Linha do tempo · [v2.7] Planilhas · [v2.8] Tarefas, Agenda com Contagens e Mais
  if(V.tab==="g"&&!V.g&&!V.u)list();
  const sub=V.tab==="g"&&(V.g||V.u);                       // dentro de um gênero ou espécie?
  $("#bk").hidden=!(sub||SUBT.includes(V.tab));
@@ -52,7 +53,9 @@ Object.assign(A,{
  tab(el){const r={tab:V.tab,f:V.f,g:V.g,u:V.u},t=el.dataset.i;go(t);if(SUBT.includes(t)&&r.tab!==t)V.ret=r},   // [v2.1] lembra de onde veio
  // [v1.0] voltar · [v2.0] seta de voltar na barra · [v2.1] volta para a tela de onde veio (V.ret) · [v2.8] ou para a aba Mais
  back(){V.g=null;V.s=null;render()},
- navback(){if(V.tab!=="g"){const r=V.ret;if(r){go(r.tab);V.f=r.f;V.g=r.g;V.u=r.u;dir=-1;render()}else go(SUBT.includes(V.tab)?"h":"g");return}const p=V.hs.pop();if(p){V.u=p.u;V.f=p.f;V.g=p.g}else{V.u=null;V.g=null}dir=-1;render()},   // [v2.4] volta pelo caminho (gênero › subgrupo › família)
+ navback(){if(V.tab!=="g"){const r=V.ret;if(r){go(r.tab);V.f=r.f;V.g=r.g;V.u=r.u;dir=-1;render()}else go(SUBT.includes(V.tab)?"h":"g");return}const p=V.hs.pop();
+  if(!p&&V.gret){const r=V.gret;go(r.tab);V.ret=r.ret;dir=-1;render();return}   // [v2.9] espécie aberta de outra tela (Espécies a planejar, Tarefas, Painel...): volta para ela
+  if(p){V.u=p.u;V.f=p.f;V.g=p.g}else{V.u=null;V.g=null}dir=-1;render()},   // [v2.4] volta pelo caminho (gênero › subgrupo › família)
  // [v2.1] tema · [v2.8] agora em Configurações › Aparência
  theme(el){const t=el.dataset.i;try{t?localStorage.setItem(THK,t):localStorage.removeItem(THK)}catch(e){}applyTheme(t)}
 });

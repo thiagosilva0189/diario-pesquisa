@@ -40,7 +40,7 @@ function repData(a,b){
     st(K,lh,lt,s.me,STEPS_ME,p=>p.n,s.tp===IMG?"Estruturas nas imagens":"Morfologia externa","p",isB);   // [v2.3]
     // [v2.8] imagens obtidas da internet (peças, estruturas e habitus), num item à parte
     const WL=[].concat(s.parts.filter(p=>p.w).map(p=>[p,"f",p.n]),s.me.filter(p=>p.w).map(p=>[p,"f",p.n]),s.hab.filter(h=>h.w).map(h=>[h,"x","habitus "+h.n.toLowerCase()]));
-    if(WL.length)st(K,lh,lt,WL.map(([o,k,n])=>({n,get v(){return o[k]},set v(d){o[k]=d}})),[["v","v","Imagem obtida","imagem obtida"]],p=>p.n,"Imagens da internet","w");
+    if(WL.length)st(K,lh,lt,WL.map(([o,k,n])=>({n,get v(){return o[k]},set v(d){o[k]=d}})),[["v","v","Imagem obtida","imagem obtida"]],p=>p.n,"Imagens obtidas","w");
     st(K,lh,lt,s.ty.L,TYST,r=>tyK(s,r),"Material-tipo","p");      // [v2.4]
     st(K,lh,lt,[s.mol],MOLR,()=>"Amostra","Molecular","p");          // [v2.4]
     st(K,lh,lt,s.mol.ms,MOLST,m=>m.m,"Molecular","p");
@@ -71,6 +71,9 @@ function undData(){const G=[],add=(lh,lab,r)=>{if(r.length)G.push({lh,lab,r})};
 // [v2.4] janela para informar/corrigir datas de conclusão (uma ou várias de uma vez)
 function datForm(R){const one=R.length===1,F=(one?[]:[{k:"all",l:"Usar a mesma data para todos (opcional)",t:"date"}]).concat(R.map((r,i)=>({k:"d"+i,l:r.lab,t:"date"}))),Vv={};R.forEach((r,i)=>Vv["d"+i]=isDate(r.v)?r.v:"");
  form(one?"Data de conclusão":"Datas de conclusão",F,Vv,v=>{let n=0;R.forEach((r,i)=>{const o=isDate(r.v)?r.v:"",d=v["d"+i]!==o?v["d"+i]:(v.all||"");if(isDate(d)&&d!==o){r.set(d);n++}});done();if(n)toast(pl(n,"data atualizada","datas atualizadas"))})}
+// [v2.9] EM ORDEM CRONOLÓGICA: um cartão por dia; em cada item, o táxon (ou a área: Agenda, Empréstimos...) em cima
+const repDays=G=>{const D={};G.forEach(g=>g.it.forEach(i=>{(D[i.d]=D[i.d]||[]).push(Object.assign({lh:g.lh,lt:g.lt},i))}));return Object.keys(D).sort().map(d=>({d,it:D[d]}))};
+const wdL=d=>{const w=new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long"});return w.charAt(0).toUpperCase()+w.slice(1)+", "+fmt(d).slice(0,5)};
 // [v2.6] dois modos na mesma tela: o que foi concluído no período e o relatório de progresso (progresso.js)
 const rmSeg=()=>`<div class="qtabs rpm noprint">${[["p","Concluídas no período"],["g","Progresso"]].map(([i,l])=>`<button class="${(V.rm==="g"?"g":"p")===i?"on":""}" data-a="rpm" data-i="${i}">${l}</button>`).join("")}</div>`;
 function vRep(){if(V.rm==="g")return rmSeg()+vProg();
@@ -78,13 +81,14 @@ function vRep(){if(V.rm==="g")return rmSeg()+vProg();
  const ch=(n,a,b,c)=>n?`<span class="chip ${c}">${pl(n,a,b)}</span>`:"",U=undData();
  return rmSeg()+`<div class="seg">${P.map(([i,l])=>`<button class="${r.k===i?"on":""}" data-a="rpk" data-i="${i}">${l}</button>`).join("")}</div>`
  +(r.k==="x"?`<div class="rpd"><label>De<input type="date" data-rp="a" value="${r.a}"></label><label>Até<input type="date" data-rp="b" value="${r.b}"></label></div>`:"")
- +`<h2 class="rph">${fmt(r.a)} a ${fmt(r.b)}</h2><div>${ch(C.t,"atividade concluída","atividades concluídas","green")}${ch(C.b,"subitem","subitens","")}${ch(C.p,"etapa concluída","etapas concluídas","blue")}${ch(C.h,"habitus","habitus","purple")}${ch(C.w,"imagem da internet","imagens da internet","web")}${ch(C.n,"nota","notas","yellow")}${ch(C.e,"registro de empréstimo","registros de empréstimos","orange")}${ch(C.m,"registro de manuscrito","registros de manuscritos","blue")}</div>`
- +(G.map(g=>`<div class="card rpg"><b>${g.lh}</b>${g.it.map(i=>`<div class="rpi" data-a="rpe" data-i="${ref(i.r)}"><small>${fmt(i.d).slice(0,5)}</small><span>${i.th}</span></div>`).join("")}</div>`).join("")||'<div class="empty">Nada registrado neste período.</div>')
+ +`<h2 class="rph">${fmt(r.a)} a ${fmt(r.b)}</h2><div>${ch(C.t,"atividade concluída","atividades concluídas","green")}${ch(C.b,"subitem","subitens","")}${ch(C.p,"etapa concluída","etapas concluídas","blue")}${ch(C.h,"habitus","habitus","purple")}${ch(C.w,"imagem obtida","imagens obtidas","web")}${ch(C.n,"nota","notas","yellow")}${ch(C.e,"registro de empréstimo","registros de empréstimos","orange")}${ch(C.m,"registro de manuscrito","registros de manuscritos","blue")}</div>`
+ +(repDays(G).map(x=>`<div class="card rpg rpday"><b>${esc(wdL(x.d))}</b>${x.it.map(i=>`<div class="rpi" data-a="rpe" data-i="${ref(i.r)}"><span><small class="rpt">${i.lh}</small>${i.th}</span></div>`).join("")}</div>`).join("")||'<div class="empty">Nada registrado neste período.</div>')   // [v2.9] por dia
  +(G.length?`<p class="note">Toque num item para corrigir a data.</p><div class="tools"><button class="pri" data-a="rpc">Copiar relatório</button>${navigator.share?'<button class="sec" data-a="rps">Compartilhar</button>':""}</div>`:"")
  +(U.length?`<div class="grp">Concluídas sem data (${U.reduce((n,u)=>n+u.r.length,0)})</div><p class="note">Coisas marcadas como feitas antes de o diário guardar datas. Toque para informar quando foram feitas: passam a contar no relatório do período e aparecem no calendário.</p>`
   +U.map(u=>`<div class="card rpg und" data-a="rpe" data-i="${ref(u.r)}"><b>${u.lh}</b><div class="rpi"><small>${u.r.length}</small><span>${esc(u.lab)}: ${esc(u.r.slice(0,4).map(x=>x.lab.replace(/^(Atividade|Subitem|Agenda): /,"")).join("; "))}${u.r.length>4?"…":""}</span></div></div>`).join(""):"");
 }
-function repText(){const r=V.rp,{G}=repData(r.a,r.b);return"Relatório de atividades — "+fmt(r.a)+" a "+fmt(r.b)+"\n"+G.map(g=>"\n"+g.lt+"\n"+g.it.map(i=>"  • "+fmt(i.d).slice(0,5)+" — "+i.tt).join("\n")).join("\n")}
+// [v2.9] texto copiado também em ordem cronológica (dia por dia)
+function repText(){const r=V.rp,{G}=repData(r.a,r.b);return"Relatório de atividades — "+fmt(r.a)+" a "+fmt(r.b)+"\n"+repDays(G).map(x=>"\n"+wdL(x.d)+"\n"+x.it.map(i=>"  • "+i.lt+" — "+i.tt).join("\n")).join("\n")}
 
 // [v2.1] datas "De" e "Até" do relatório
 document.addEventListener("change",e=>{const el=e.target;

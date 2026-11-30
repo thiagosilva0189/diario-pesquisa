@@ -172,10 +172,29 @@
 //       do menu ⋮ (com o resumo de cada tela); Contagens dentro da Agenda; tema
 //       em Configurações › Aparência. Planilhas: coluna Espécie-tipo e os novos
 //       valores de material e tipo de estudo.
+// v2.9  (30/11) TRÊS PRAZOS NA ESPÉCIE: fotografia de habitus, dissecção e
+//       lâminas, ilustração e fotos das lâminas (sem dissecção: morfologia
+//       externa ou estruturas nas imagens), cada um com data e "flexível", na
+//       Sequência, Agenda, Painel, Google Agenda e em cada fila da Bancada; o
+//       prazo único antigo virou o de dissecção e lâminas (ou o terceiro, nas
+//       espécies sem dissecção). Botão ✕ para APAGAR qualquer data. SEQUÊNCIA:
+//       acabou o "soltar em cima" (mesmo dia); atrasada, sem data ou passando
+//       por uma trancada vai para o primeiro dia livre; tocar no cadeado
+//       destranca; repetições da agenda aparecem trancadas (destrancar pede
+//       confirmação e só aquela data vira avulsa); espécie em destaque com o
+//       gênero por extenso. ESPÉCIES A PLANEJAR (Mais › Planejamento e aviso na
+//       Sequência): em andamento com algo ainda por definir. Abrir uma espécie
+//       de outra tela vai direto nela e a seta volta para a tela de origem.
+//       Bancada: mais de 3 itens numa ABA RETRÁTIL. Relatório do período em
+//       ORDEM CRONOLÓGICA (um cartão por dia). Material indisponível com MAIS
+//       DE UMA OPÇÃO. Tipo de estudo "Por imagens (sem exemplares: literatura
+//       ou fotografias)". Origem das imagens: "IMAGEM OBTIDA" (artigos,
+//       internet, outra pessoa...). VÁRIAS LINHAS DE UMA VEZ, separadas por
+//       vírgula ou ponto e vírgula.
 //
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.8";   // mude aqui quando atualizar o app
+const VERSAO="2.9";   // mude aqui quando atualizar o app

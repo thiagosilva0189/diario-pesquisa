@@ -34,26 +34,32 @@ function loChips(s,full){if(!S.cfg.slo||!s.lo.length)return"";
  if(full)h+=[...new Set(E.map(l=>l.e))].map(id=>{const e=empById(id),z=empPrazo(e);return`<button class="chip emp${z?" "+z:""}" data-a="emo" data-i="${id}">${esc((e&&e.inst)||"Empréstimo")}: ${esc(exTxt(E.filter(l=>l.e===id)))}${e&&e.dd?" · até "+fmt(e.dd):""}</button>`}).join("");
  else if(E.length){const z=E.map(l=>empPrazo(empById(l.e)));h+=`<span class="chip emp${z.includes("late")?" late":z.includes("soon")?" soon":""}">Empréstimo: ${esc(exTxt(E))}</span>`}
  return h}
-function loSum(s){if(isMI(s))return"indisponível · "+esc(acL(s.ac).replace(/^Só /,"só "));if(!s.lo.length)return"não informado";const P=s.lo.filter(l=>l.o!=="e"),E=s.lo.filter(l=>l.o==="e");   // [v2.8] material indisponível
+function loSum(s){if(isMI(s))return"indisponível · "+esc(miTxt(s).replace(/^./,c=>c.toLowerCase()));if(!s.lo.length)return"não informado";const P=s.lo.filter(l=>l.o!=="e"),E=s.lo.filter(l=>l.o==="e");   // [v2.8] material indisponível · [v2.9] uma ou mais opções
  return esc([P.length?"próprio "+exTxt(P):"",E.length?"empréstimo "+exTxt(E):""].filter(Boolean).join(" · "))}
 // seção "Material": cada lote com a origem; os de empréstimo mostram o prazo de devolução
 function loH(s){
  const h=s.lo.length?`<div class="card lol">${s.lo.map(l=>{const e=l.o==="e"?empById(l.e):null,z=empPrazo(e),dv=e&&e.st===EST[2];
   return`<div class="lor${dv?" mut":""}" data-a="loe" data-i="${l.id}"><span class="chip${l.o==="e"?" emp"+(z?" "+z:""):""}">${l.o==="e"?esc((e&&e.inst)||"Empréstimo"):"Próprio"}</span><span class="g1"><b>${esc(loDesc(l))||"exemplares"}</b>${l.nt?`<small>${esc(l.nt)}</small>`:""}${e?`<small>${dv?"devolvido"+(e.dv?" em "+fmt(e.dv):""):e.dd?"devolver até "+fmt(e.dd)+" ("+rel(e.dd)+")":esc(e.st.toLowerCase())}</small>`:""}</span><b class="note">✎</b></div>`}).join("")}</div>`
-  :isMI(s)?`<div class="card lol"><div class="lor mi" data-a="mie"><span class="chip mi">Indisponível</span><span class="g1"><b>${esc(acL(s.ac))}</b>${s.acn?`<small>${esc(s.acn)}</small>`:""}</span><b class="note">✎</b></div></div>`   // [v2.8]
+  :isMI(s)?`<div class="card lol"><div class="lor mi" data-a="mie"><span class="chip mi">Indisponível</span><span class="g1"><b>${esc(miTxt(s))}</b>${s.acn?`<small>${esc(s.acn)}</small>`:""}</span><b class="note">✎</b></div></div>`   // [v2.8] · [v2.9] uma ou mais opções
   :`<p class="note">Nenhum material informado. Separe o que é do laboratório do que veio emprestado, ou marque como indisponível.</p>`;
  return h+`<div class="tools" style="flex-wrap:wrap"><button class="sec" data-a="loa" data-i="p">+ Material próprio</button><button class="sec" data-a="loa" data-i="e">+ Material de empréstimo</button>${s.lo.length||isMI(s)?"":'<button class="sec" data-a="mie">Material indisponível</button>'}</div>`}
 // [v2.8] MATERIAL INDISPONÍVEL: sem exemplares para estudar; o motivo fica no acesso ao material (ac) e a observação em acn.
 //        Esconde dissecção e dados moleculares (com só literatura, também habitus e morfologia externa); com imagens e
 //        tipo de estudo não definido, ele passa a ser "Por imagens"
 // tirar a marcação (ou chegar material): mostra de novo as seções que ela tinha escondido
-function miOff(s){if(!isMI(s))return;(s.ac==="no"?["hb","dp","me","mo"]:["dp","mo"]).forEach(x=>{if(s.hid)delete s.hid[x]});s.ac="";s.acn=""}
-function miForm(s){const was=isMI(s),O=ACS.filter(x=>MIND.includes(x[0]));
- form("Material indisponível",[{k:"ac",l:"O que existe desta espécie",t:"pick",o:O.map(x=>[x[0],x[1]])},{k:"acn",l:"Observação (onde estão as imagens, quem enviou as fotos...)",t:"area"},
+// [v2.9] dá para marcar mais de uma opção (ex.: imagens da internet e literatura); habitus e morfologia externa só se
+//        escondem quando há só literatura (nenhuma imagem)
+const miHide=s=>miLit(s)?["hb","dp","me","mo"]:["dp","mo"];
+function miOff(s){if(!isMI(s))return;miHide(s).forEach(x=>{if(s.hid)delete s.hid[x]});s.ac="";s.acn=""}
+function miForm(s){const was=isMI(s),K=was?acK(s):["iw"],v0={acn:s.acn||""};MIND.forEach(k=>{v0["m_"+k]=K.includes(k)?"1":""});
+ form("Material indisponível",[{k:"mi",l:"O que existe desta espécie (marque uma ou mais)",t:"cks",o:MIND.map(k=>["m_"+k,MIL[k]])},{k:"acn",l:"Observação (onde estão as imagens, quem enviou as fotos...)",t:"area"},
   {k:"x",t:"note",l:"Sem exemplares para estudar: a espécie mostra <b>Material indisponível</b>. Dissecção e dados moleculares se escondem (com só literatura, também habitus e morfologia externa); dá para mostrar de novo em Editar espécie › Seções desta espécie. Com imagens e o tipo de estudo ainda não definido, ele passa a ser “Por imagens”."}],
-  {ac:was?s.ac:"iw",acn:s.acn||""},
-  v=>{const k=MIND.includes(v.ac)?v.ac:"iw";if(!was||k!==s.ac){s.hid=s.hid||{};(k==="no"?["hb","dp","me","mo"]:["dp","mo"]).forEach(x=>{s.hid[x]=1;if(s.shw)delete s.shw[x]})}
-   s.ac=k;s.acn=v.acn;if(k!=="no"&&(!s.tp||s.tp===TPO[0][0]))s.tp=IMG;done()},
+  v0,
+  v=>{const L=MIND.filter(k=>v["m_"+k]);if(!L.length)return toast("Marque pelo menos uma opção (ou use “Tirar a marcação”)");
+   const old=was?miHide(s):[];s.ac=L.join(",");s.acn=v.acn;const nw=miHide(s);s.hid=s.hid||{};
+   old.filter(x=>!nw.includes(x)).forEach(x=>{delete s.hid[x]});                       // agora tem imagem: habitus e morfologia externa voltam
+   nw.filter(x=>!old.includes(x)).forEach(x=>{s.hid[x]=1;if(s.shw)delete s.shw[x]});   // escondidas agora
+   if(!miLit(s)&&(!s.tp||s.tp===TPO[0][0]))s.tp=IMG;done()},
   was?()=>{miOff(s);done()}:null,"Tirar a marcação")}
 // janela do lote (nv = novo: só entra na lista ao salvar); um empréstimo novo pode ser cadastrado na hora
 function loForm(s,l,nv){

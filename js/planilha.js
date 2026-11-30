@@ -30,7 +30,9 @@ const plSt=x=>{const z=hz(x);if(!z)return"";if(/dados|lista|catalog/.test(z))ret
 const plPr=x=>({"muito alta":"Muito alta","altissima":"Muito alta","alta":"Alta","media":"Média","baixa":"Baixa","muito baixa":"Muito baixa","baixissima":"Muito baixa","1":"Muito alta","2":"Alta","3":"Média","4":"Baixa","5":"Muito baixa"})[hz(x)]||"";
 const plTp=x=>{const z=hz(x);if(!z)return"";if(/imag|foto/.test(z))return IMG;if(z.includes("extern"))return ME;if(z.includes("parc"))return"Parcial";if(z.includes("complet"))return"Completa";return TPO[0][0]};
 // [v2.8] material indisponível: só imagens da internet (iw), só fotografias (if) ou só literatura (no)
-const plAc=x=>{const z=hz(x);if(!z)return"";if(/nenhum|literat|sem material|^nao$|^no$/.test(z))return"no";if(/foto/.test(z))return"if";if(/imag|internet|web|indispon/.test(z))return"iw";if(/exempl|dispon|^sim$|^s$|^yes$|^x$/.test(z))return"ex";return""};
+// [v2.9] material indisponível pode ter mais de uma opção (ex.: "Imagens da internet + Literatura" → "iw,no")
+const plAc=x=>{const z=hz(x);if(!z)return"";const L=[];if(/imag|internet|web/.test(z))L.push("iw");if(/foto/.test(z))L.push("if");if(/nenhum|literat|sem material|^nao$|^no$/.test(z))L.push("no");
+ if(L.length)return L.join(",");if(/indispon/.test(z))return"iw";if(/exempl|dispon|^sim$|^s$|^yes$|^x$/.test(z))return"ex";return""};
 const plTy=x=>{const z=hz(x);return/holo/.test(z)?"Holótipo":/lecto/.test(z)?"Lectótipo":/neo/.test(z)?"Neótipo":/sint|synt|cotip|cotyp/.test(z)?"Síntipos":""};
 const plYes=x=>/^(sim|s|x|1|yes|y|true|verdadeiro|comb nov|nova combinacao)$/.test(hz(x));
 // autor e ano: "(Fabricius, 1787)" → nova combinação; "Reitter, 1880" na mesma célula também serve

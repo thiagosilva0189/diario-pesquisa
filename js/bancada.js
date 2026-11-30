@@ -21,8 +21,12 @@ const isB=(p,k)=>!p.w||k==="i"||k==="e";
 const cntB=(L,ST)=>{let d=0,n=0;L.forEach(p=>ST.forEach(x=>{if(!isB(p,x[0]))return;const v=p[x[0]];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]};
 // [v2.7] desempate (escolhido na tela da fila): prazo, menos itens, mais itens ou ordem alfabética
 const FQD=[["p","Prazo"],["m","Menos itens"],["M","Mais itens"],["a","Nome (A–Z)"]];
+// [v2.9] prazo que vale em cada fila (dos três da espécie): dissecar e lâmina → dissecção e lâminas;
+//        ilustrar, fotografar e examinar → ilustração e fotos; habitus → fotografia de habitus
+const FQZ={d:"d",l:"d",i:"i",f:"i",e:"i",h:"h"};
+const FQT={d:"para dissecar",l:"para montar a lâmina",i:"para ilustrar",f:"para fotografar",e:"para examinar",h:"de habitus para fotografar"};   // [v2.9] texto da aba retrátil
 const PIN='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 3.5 20.5 8.5 18.7 9.4 15.6 12.5 15.9 16.3 14.3 17.9 10.8 14.4 5.6 19.6 4.4 18.4 9.6 13.2 6.1 9.7 7.7 8.1 11.5 8.4 14.6 5.3z"/></svg>';
-function fqCmp(a,b){const k=S.cfg.fqd||"p",dz=x=>x.s.d||"9999",nm=x=>nz(fullSp(x.g,x.s));
+function fqCmp(a,b){const k=S.cfg.fqd||"p",dz=x=>x.z||"9999",nm=x=>nz(fullSp(x.g,x.s));   // [v2.9] x.z = prazo da etapa desta fila
  return(b.s.fq?1:0)-(a.s.fq?1:0)||pIdx(a.g.p)-pIdx(b.g.p)||pIdx(spPri(a.g,a.s))-pIdx(spPri(b.g,b.s))
   ||(k==="m"?a.L.length-b.L.length:k==="M"?b.L.length-a.L.length:k==="a"?nm(a).localeCompare(nm(b)):dz(a).localeCompare(dz(b)))
   ||dz(a).localeCompare(dz(b))||nm(a).localeCompare(nm(b))}
@@ -40,7 +44,8 @@ function filaItems(q,gid){const R=[];
    if(q==="e"&&!p.e)L.push({a:"me",i,k:"e",n:p.n,pv:""});
    if((q==="i"||q==="f")&&isD(p.e)&&!p[q])L.push({a:"me",i,k:q,n:p.n+" (estrutura)",pv:p.e})});
   if(secOn(s,"hb")&&q==="h")s.hab.forEach((h,i)=>{if(!h.x&&!h.w)L.push({a:"hab",i,k:"x",n:"Habitus "+h.n.toLowerCase(),pv:""})});
-  if(L.length)R.push({f,g,s,L})})}));
+  const k=FQZ[q],z=s.pz&&s.pz[k]&&stOn(s,k)?s.pz[k].d:"";   // [v2.9] prazo da etapa desta fila
+  if(L.length)R.push({f,g,s,L,z})})}));
  return R.sort(fqCmp)}
 const filaN=(q,gid)=>filaItems(q,gid).reduce((n,x)=>n+x.L.length,0);
 // [v2.6] tela Fila de bancada (aba Tarefas › Bancada [v2.8] e Painel): escolhe a fila, filtra por gênero e marca direto
@@ -50,10 +55,12 @@ function vFila(){const C={};FQ.forEach(([k])=>{C[k]=filaN(k,V.fqg)});
  let h=`<div class="qtabs">${FQ.map(([k,l])=>`<button class="${k===q?"on":""}" data-a="fq" data-i="${k}">${l}<b>${C[k]}</b></button>`).join("")}</div>`;
  h+=`<div class="r flt">${G.length>1?`<label class="kl">Gênero<select data-c="fqg"><option value="">Todos</option>${G.map(g=>`<option value="${g.id}"${g.id===V.fqg?" selected":""}>${esc(g.n)}</option>`).join("")}</select></label>`:""}<label class="kl">Desempate<select data-c="fqd">${FQD.map(([k,l])=>`<option value="${k}"${k===(S.cfg.fqd||"p")?" selected":""}>${l}</option>`).join("")}</select></label></div>`;
  const R=filaItems(q,V.fqg),nm=(FQ.find(x=>x[0]===q)||FQ[0])[1].toLowerCase();
- h+=R.map(x=>{const p=spPri(x.g,x.s);return`<div class="card fila"><div class="fl-h" data-a="og" data-i="${x.f.id}|${x.g.id}|${x.s.id}"><span>${spH(x.g,x.s,1)}${p?` <span class="chip ${pc(p)}">${esc(p.toLowerCase())}</span>`:""}${x.s.d?` <span class="chip ${x.s.d<today()?"red":"blue"}">📅 ${fmt(x.s.d).slice(0,5)}</span>`:""}</span><button class="pin${x.s.fq?" on":""}" data-a="fqp" data-i="${x.s.id}" title="${x.s.fq?"Desafixar":"Fixar no topo"}" aria-label="${x.s.fq?"Desafixar":"Fixar no topo"}">${PIN}</button><small>${pl(x.L.length,"item","itens")} ›</small></div>`
-  +x.L.map(it=>`<div class="r flr"><button class="tc" data-a="fqk" data-i="${x.s.id}|${it.a}|${it.i}|${it.k}" title="Marcar como feita hoje" aria-label="Marcar ${esc(it.n)}"></button><span class="g1">${esc(it.n)}</span><small>${it.pv&&isDate(it.pv)?"desde "+fmt(it.pv).slice(0,5):""}</small></div>`).join("")+`</div>`}).join("")
+ // [v2.9] prazo da etapa desta fila; com mais de 3 itens, eles ficam numa aba retrátil (fechada até tocar)
+ h+=R.map(x=>{const p=spPri(x.g,x.s),big=x.L.length>3,op=!big||!!V.fqx[x.s.id];return`<div class="card fila${big?" flbig":""}"><div class="fl-h" data-a="og" data-i="${x.f.id}|${x.g.id}|${x.s.id}"><span>${spH(x.g,x.s,1)}${p?` <span class="chip ${pc(p)}">${esc(p.toLowerCase())}</span>`:""}${x.z?` <span class="chip ${x.z<today()?"red":"blue"}">📅 ${fmt(x.z).slice(0,5)}</span>`:""}</span><button class="pin${x.s.fq?" on":""}" data-a="fqp" data-i="${x.s.id}" title="${x.s.fq?"Desafixar":"Fixar no topo"}" aria-label="${x.s.fq?"Desafixar":"Fixar no topo"}">${PIN}</button>${big?"":`<small>${pl(x.L.length,"item","itens")} ›</small>`}</div>`
+  +(big?`<button class="flx${op?" on":""}" data-a="fqx" data-i="${x.s.id}"><span>${x.L.length} itens ${FQT[q]}</span><b>${op?"▾":"▸"}</b></button>`:"")
+  +(op?x.L.map(it=>`<div class="r flr"><button class="tc" data-a="fqk" data-i="${x.s.id}|${it.a}|${it.i}|${it.k}" title="Marcar como feita hoje" aria-label="Marcar ${esc(it.n)}"></button><span class="g1">${esc(it.n)}</span><small>${it.pv&&isDate(it.pv)?"desde "+fmt(it.pv).slice(0,5):""}</small></div>`).join(""):"")+`</div>`}).join("")
   ||`<div class="empty">Nada para ${nm} agora.</div>`;
- return h+`<p class="note">Ordem: fixadas no topo (📌) › prioridade do gênero › prioridade da espécie › desempate escolhido. Toque na caixinha quando terminar: a etapa fica marcada com a data de hoje e o item passa para a fila seguinte. Espécies pausadas, concluídas ou “Apenas dados” ficam de fora. Imagens da internet (🌐): entram só para examinar e ilustrar, depois de obtida a imagem.</p>`}
+ return h+`<p class="note">Ordem: fixadas no topo (📌) › prioridade do gênero › prioridade da espécie › desempate escolhido. Toque na caixinha quando terminar: a etapa fica marcada com a data de hoje e o item passa para a fila seguinte. Espécies pausadas, concluídas ou “Apenas dados” ficam de fora. Imagens obtidas (🌐): entram só para examinar e ilustrar, depois de obtida a imagem.</p>`}
 // [v2.6] cartão do Painel: quanto há em cada fila (tocar abre a fila)
 function filaH(){const C=FQ.map(([k,l])=>[k,l,filaN(k,"")]).filter(x=>x[2]);
  return`<div class="grp">Fila de bancada</div><div class="card pad">${C.length?`<div class="qtabs" style="margin:0">${C.map(([k,l,n])=>`<button data-a="fqo" data-i="${k}">${l}<b>${n}</b></button>`).join("")}</div>`:`<p class="note" style="margin:0">Nada pendente na bancada.</p>`}</div>`}
@@ -85,9 +92,10 @@ function fcDate(n,R){const td=today();if(n<=0)return{d:td,dd:0};if(!(R.ppd>0&&R.
 const fcTxt=fc=>fc?"≈ "+fmtS(fc.d):"sem ritmo";
 const fcDd=fc=>fc&&fc.dd?" (≈ "+pl(fc.dd,"dia","dias")+" de bancada)":"";
 // previsão de cada espécie começada (ou com prazo), uma depois da outra: primeiro as de prazo mais cedo, depois por prioridade
-function prevList(R){const L=[];S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(!filaOn(g,s))return;const n=benchRest(s);if(n&&(benchGo(s)||s.d))L.push({f,g,s,n})})));
- L.sort((a,b)=>(a.s.d||"9999").localeCompare(b.s.d||"9999")||pIdx(a.g.p)-pIdx(b.g.p)||pIdx(spPri(a.g,a.s))-pIdx(spPri(b.g,b.s)));
- let acc=0;L.forEach(x=>{acc+=x.n;x.fc=fcDate(acc,R);x.late=!!(x.s.d&&x.fc&&x.fc.d>x.s.d)});return L}
+// [v2.9] prazo da espécie na previsão = o último dos três prazos que ainda valem (x.pz)
+function prevList(R){const L=[];S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(!filaOn(g,s))return;const n=benchRest(s),pz=stFinal(s);if(n&&(benchGo(s)||pz))L.push({f,g,s,n,pz})})));
+ L.sort((a,b)=>(a.pz||"9999").localeCompare(b.pz||"9999")||pIdx(a.g.p)-pIdx(b.g.p)||pIdx(spPri(a.g,a.s))-pIdx(spPri(b.g,b.s)));
+ let acc=0;L.forEach(x=>{acc+=x.n;x.fc=fcDate(acc,R);x.late=!!(x.pz&&x.fc&&x.fc.d>x.pz)});return L}
 // [v2.6] cartão do Painel: barras das últimas 8 semanas e previsão de término
 function ritH(){const R=ritmo();let h=`<div class="grp">Ritmo e previsão</div><div class="card pad">`;
  if(!R.all)return h+`<p class="note" style="margin:0">O ritmo aparece quando você marca etapas de bancada (peças, estruturas, habitus): o app conta quantas etapas faz por dia de bancada e quantos dias por semana trabalha nelas, e estima quando cada espécie fica pronta.</p></div>`;
@@ -95,8 +103,8 @@ function ritH(){const R=ritmo();let h=`<div class="grp">Ritmo e previsão</div><
  h+=`<div><span class="big">${nf1(R.pw)}</span> <small>etapas por semana</small></div><small class="rtx">${nf1(R.ppd)} por dia de bancada · ${nf1(R.dpw)} ${R.dpw===1?"dia":"dias"} de bancada por semana ${R.auto?"(média das últimas 8 semanas)":"(número fixo)"}</small>`
  +`<div class="wk">${R.W.map((w,i)=>`<div class="${i===7?"cur":""}" title="semana de ${fmt(w.a)}: ${w.n}"><i style="height:${Math.round(w.n/mx*100)}%">${w.n?`<small>${w.n}</small>`:""}</i></div>`).join("")}</div><div class="wkx"><span>${fmt(R.W[0].a).slice(0,5)}</span><span>esta semana</span></div>`;
  const P=prevList(R);
- if(P.length){h+=`<div class="stl">Previsão de término</div>`+P.slice(0,V.rto?999:5).map(x=>`<div class="prv" data-a="og" data-i="${x.f.id}|${x.g.id}|${x.s.id}"><div class="g1"><b>${spH(x.g,x.s)}</b><small>faltam ${pl(x.n,"etapa","etapas")}${fcDd(x.fc)}${x.s.d?" · prazo "+fmt(x.s.d):""}</small></div><span class="chip ${!x.fc?"gray":x.late?"red":"green"}">${fcTxt(x.fc)}</span></div>`
-  +(x.late?`<div class="rwarn">‼ No ritmo atual, o prazo de ${spH(x.g,x.s)} (${fmt(x.s.d)}) não fecha.</div>`:"")).join("");
+ if(P.length){h+=`<div class="stl">Previsão de término</div>`+P.slice(0,V.rto?999:5).map(x=>`<div class="prv" data-a="og" data-i="${x.f.id}|${x.g.id}|${x.s.id}"><div class="g1"><b>${spH(x.g,x.s)}</b><small>faltam ${pl(x.n,"etapa","etapas")}${fcDd(x.fc)}${x.pz?" · prazo "+fmt(x.pz):""}</small></div><span class="chip ${!x.fc?"gray":x.late?"red":"green"}">${fcTxt(x.fc)}</span></div>`
+  +(x.late?`<div class="rwarn">‼ No ritmo atual, o prazo de ${spH(x.g,x.s)} (${fmt(x.pz)}) não fecha.</div>`:"")).join("");
   // por gênero: tudo o que falta nas espécies (sem a ordem acima)
   const G=[];S.f.forEach(f=>f.g.forEach(g=>{const n=g.spp.filter(s=>filaOn(g,s)).reduce((a,s)=>a+benchRest(s),0);if(n&&g.spp.some(benchGo))G.push({f,g,n})}));
   if(G.length>1||(G.length===1&&P.length>1))h+=G.sort((a,b)=>b.n-a.n).slice(0,4).map(x=>{const fc=fcDate(x.n,R);return`<div class="prv" data-a="og" data-i="${x.f.id}|${x.g.id}"><div class="g1"><b>${gl(x.g)}</b><small>todas as espécies · faltam ${pl(x.n,"etapa","etapas")}</small></div><span class="chip ${fc?"blue":"gray"}">${fcTxt(fc)}</span></div>`}).join("");
@@ -105,8 +113,8 @@ function ritH(){const R=ritmo();let h=`<div class="grp">Ritmo e previsão</div><
 // [v2.6] linha de previsão no gênero e na espécie
 function fcLineG(g){if(!S.cfg.rit)return"";const n=g.spp.filter(s=>filaOn(g,s)).reduce((a,s)=>a+benchRest(s),0);if(!n||!benchDates().length)return"";const fc=fcDate(n,ritmo());
  return`<div class="fcl">Bancada: faltam ${pl(n,"etapa","etapas")} nas espécies${fc?` · ${fcTxt(fc)} no ritmo atual`:""}</div>`}
-function fcLineS(s,g){g=g||(spById(s.id)||{}).g;if(!S.cfg.rit||!g||!filaOn(g,s))return"";const n=benchRest(s);if(!n||!benchDates().length)return"";const fc=fcDate(n,ritmo()),late=!!(s.d&&fc&&fc.d>s.d);
- return`<div class="fcl${late?" late":""}">Bancada: faltam ${pl(n,"etapa","etapas")}${fc?` · ${fcTxt(fc)} no ritmo atual`:""}${late?" · o prazo ("+fmt(s.d)+") não fecha":""}</div>`}
+function fcLineS(s,g){g=g||(spById(s.id)||{}).g;if(!S.cfg.rit||!g||!filaOn(g,s))return"";const n=benchRest(s);if(!n||!benchDates().length)return"";const pz=stFinal(s),fc=fcDate(n,ritmo()),late=!!(pz&&fc&&fc.d>pz);   // [v2.9] o último prazo
+ return`<div class="fcl${late?" late":""}">Bancada: faltam ${pl(n,"etapa","etapas")}${fc?` · ${fcTxt(fc)} no ritmo atual`:""}${late?" · o prazo ("+fmt(pz)+") não fecha":""}</div>`}
 
 // [v2.6] gênero escolhido na Fila de bancada
 // [v2.7] desempate da fila (fica guardado)
@@ -121,5 +129,7 @@ Object.assign(A,{
  // [v2.6] previsão: mostrar todas as espécies
  rto(){V.rto=!V.rto;render()},
  // [v2.7] fixar a espécie no topo da fila (de novo: desafixa)
+ // [v2.9] abrir/fechar a aba dos itens (espécie com mais de 3 itens na fila)
+ fqx(el){const id=el.dataset.i;V.fqx[id]=!V.fqx[id];render()},
  fqp(el){const x=spById(el.dataset.i);if(!x)return;x.s.fq=x.s.fq?0:Date.now();save();toast(x.s.fq?"Fixada no topo da fila":"Desafixada");render()},
 });

@@ -1041,8 +1041,6 @@ button[disabled]{opacity:.5;pointer-events:none}
 .sqr.drg{box-shadow:var(--sh2),inset 4px 0 0 var(--c,var(--blue));transform:scale(1.02);border:1px solid var(--line2);border-radius:14px;cursor:grabbing}
 .sqph{border:2px dashed var(--acc);border-radius:12px;background:var(--accb);opacity:.7;margin:3px 4px;transition:opacity .15s}
 .sqph.off{opacity:.2}
-.sqr.jn{background:var(--accb);outline:2px solid var(--acc);outline-offset:-2px}
-.sqr.jn::after{content:"mesmo dia";position:absolute;right:44px;top:5px;font:700 9.5px/1.7 var(--sans);letter-spacing:.07em;text-transform:uppercase;background:var(--acc);color:var(--onacc);padding:0 7px;border-radius:99px}
 /* ----- aba Mais ----- */
 .hub{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grp+.hub{margin-top:0}
@@ -1061,3 +1059,55 @@ button[disabled]{opacity:.5;pointer-events:none}
 /* ----- calendário: imagens obtidas da internet (busca) ----- */
 .dot.web{background:none;width:12px;height:12px;margin:0;background:var(--blue);-webkit-mask:var(--i-globe) center/contain no-repeat;mask:var(--i-globe) center/contain no-repeat}
 .cl .dot.web{width:9px;height:9px;margin:0 1px}
+
+/* =====================================================================
+   [v2.9] datas com ✕ (limpar) e os três prazos da espécie, sequência
+   (cadeado que destranca, repetições, espécie em destaque), Espécies a
+   planejar, aba retrátil da Bancada, relatório por dia
+   ===================================================================== */
+/* data com ✕ para limpar (todos os formulários) */
+.dwr{display:flex!important;align-items:center;gap:6px}
+.dwr input{flex:1;min-width:0;margin:0}
+.dclr{flex:none;width:40px;height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--mut);font:600 15px/1 var(--sans);display:grid;place-items:center;padding:0;margin:0!important}
+.dclr:active{background:var(--card2);color:var(--red)}
+/* prazo com "flexível" na mesma linha */
+.sheet .dzr{margin-bottom:12px}
+.sheet .dzl{display:block;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--mut);margin-bottom:5px}
+.sheet .dzi{display:flex;align-items:center;gap:8px}
+.sheet .dzi .dwr{flex:1;min-width:0;margin:0}
+.sheet label.dzf{flex:none;display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:0;white-space:nowrap}
+.sheet label.dzf>*{margin:0;font-size:13.5px;font-weight:600}
+/* sequência: cadeado que destranca, repetição e espécie em destaque */
+button.sqk{height:44px;border:0;background:none;padding:0;border-radius:10px;cursor:pointer;color:var(--mut)}
+button.sqk:active{background:var(--accb);color:var(--acc)}
+.rep{color:var(--acc);font-weight:700}
+.sqr.rec .sqd{border-style:dotted}
+.sqr.spr .g1 b{font-family:var(--serif);font-size:15.5px;font-weight:600}
+.sqr.spr .g1 b .xib{font-family:var(--sans)}
+.sqpl{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 12px;border:1px dashed var(--amb);border-radius:12px;background:var(--ambb);color:var(--ambt);font:600 13.5px/1.3 var(--sans);text-align:left;cursor:pointer}
+.sqpl>span{font-size:14px}
+.sqpl>b{margin-left:auto;font-size:16px}
+/* Espécies a planejar */
+.card.pnc{padding:2px 14px}
+.pnr{display:flex;align-items:flex-start;gap:8px;padding:11px 0;border-top:1px dashed var(--line);cursor:pointer}
+.pnr:first-child{border-top:0}
+.pnr:active{background:var(--card2)}
+.pnr .g1{flex:1;min-width:0}
+.pnr .g1>b{display:block;font:600 16px/1.3 var(--serif)}
+.pnr .g1>small{display:block;font-size:12px;color:var(--mut)}
+.pnr>.chip{flex:none;margin:2px 0 0}
+.pnk{margin-top:2px}
+.pnk>small{display:block;font-size:11.5px;font-weight:600;color:var(--ambt);margin-top:6px;text-transform:uppercase;letter-spacing:.06em}
+.chip.pnx{background:none;border:1px dashed var(--amb);color:var(--ambt);font-weight:600}
+.hbt.wide{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:2px;align-items:center;min-height:0}
+.hbt.wide .hbi{grid-row:1/3;margin:0}
+/* Bancada: itens numa aba retrátil (mais de 3) */
+.flx{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px dashed var(--line);background:none;padding:11px 2px;font:600 14px/1.3 var(--sans);color:var(--acc);cursor:pointer;text-align:left}
+.flx b{font-size:13px;color:var(--mut)}
+.flx.on{color:var(--ink)}
+/* Relatório: um cartão por dia */
+.rpday .rpi>span{min-width:0}
+.rpday .rpi .rpt{display:block;font-size:12px;line-height:1.35;color:var(--mut);margin-bottom:1px}
+/* habitus: o campo ocupa a linha toda e o botão "+ Imagem obtida" vai para baixo */
+.hbadd{flex-wrap:wrap;row-gap:8px}
+.hbadd .addsub{flex:1 1 100%}

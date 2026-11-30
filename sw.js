@@ -4,9 +4,9 @@
 //
 // [v1.1] arquivo criado quando o app ficou independente (instalável e offline).
 // O nome do CACHE ganha +1 a cada atualização entregue, para o celular trocar a
-// cópia antiga pela nova: diario-v19 corresponde à versão 2.8 do app.
+// cópia antiga pela nova: diario-v20 corresponde à versão 2.9 do app.
 // (Histórico completo de versões: js/versao.js.)
-const CACHE = "diario-v19";   // v19: versão 2.8 (abas Tarefas e Mais, imagens da internet, matriz como atividade, prazo flexível)
+const CACHE = "diario-v20";   // v20: versão 2.9 (três prazos na espécie, Espécies a planejar, repetições na sequência)
 // [v2.4.1] o app.js virou os arquivos da pasta js/ (se criar ou renomear um, acrescente aqui)
 // [v2.5] + nomenclatura.js, emprestimos.js e matrizes.js
 // [v2.6] + bancada.js, pranchas.js, manuscritos.js e progresso.js

@@ -29,8 +29,9 @@ const ONLY_G = ["Matriz de caracteres","Análise filogenética"];               
 const STEPS_ME=[["e","E","Examinada"],["i","I","Ilustrada"],["f","F","Fotografada"]];
 // [v2.3] tipo de estudo da espécie (e padrão do gênero): [valor guardado, texto no formulário]
 // [v2.8] + "Por imagens": espécie estudada só por imagens (da internet ou fotografias), sem exemplares
+// [v2.9] texto: "literatura ou fotografias" (no lugar de "internet ou fotografias")
 const ME="Morfologia externa",IMG="Imagens";
-const TPO=[["Não definida","Não definido"],["Completa","Dissecção completa"],["Parcial","Dissecção parcial"],[ME,"Só morfologia externa (sem dissecção)"],[IMG,"Por imagens (sem exemplares: internet ou fotografias)"]];
+const TPO=[["Não definida","Não definido"],["Completa","Dissecção completa"],["Parcial","Dissecção parcial"],[ME,"Só morfologia externa (sem dissecção)"],[IMG,"Por imagens (sem exemplares: literatura ou fotografias)"]];
 const tpL=v=>{const o=TPO.find(x=>x[0]===v);return o?o[1]:TPO[0][1]};    // valor → texto
 const tpV=l=>{const o=TPO.find(x=>x[1]===l);return o?o[0]:TPO[0][0]};    // texto → valor
 // [v2.3] nomes que indicam espécie ainda sem nome (sp. 1, sp. nov. A, morfoespécie 3)
@@ -131,6 +132,10 @@ const authH=o=>{const a=auth(o);return a?` <span class="au">${esc(a)}</span>`:""
 // [v2.3] peças com subitens: "Terminália ♂ › T8" = grupo "Terminália ♂" + subitem "T8" (também aceita ">")
 const pSplit=n=>{const m=String(n).split(/\s*[›>]\s*/);return m.length>1?[m[0],m.slice(1).join(" › ")]:["",String(n)]};
 const pNorm=n=>String(n).split(/\s*[›>]\s*/).map(x=>x.trim()).filter(Boolean).join(" › ");
+// [v2.9] vários nomes de uma vez: separados por vírgula, ponto e vírgula ou linha (a vírgula dentro de parênteses
+//        não separa: "Cápsula genital (T9, S9 e T10)" continua sendo um nome só)
+function splitN(v){const out=[];let cur="",dp=0;for(const c of String(v||"")){if(c==="("||c==="[")dp++;else if((c===")"||c==="]")&&dp)dp--;
+ if(!dp&&(c===","||c===";"||c==="\n")){if(cur.trim())out.push(cur.trim());cur=""}else cur+=c}if(cur.trim())out.push(cur.trim());return out}
 // [v2.3] acrescenta a peça logo depois das outras do mesmo grupo (para o grupo ficar junto na tabela)
 // [v2.8] o = dados extras da linha nova (ex.: {w:1} = imagem da internet); devolve a linha criada
 function pAdd(list,n,o){const g=pSplit(n)[0],x=Object.assign({n},o||{});let k=-1;if(g)list.forEach((p,i)=>{if(pSplit(p.n)[0]===g)k=i});if(k<0)list.push(x);else list.splice(k+1,0,x);return x}
@@ -218,6 +223,14 @@ function fix(){ // completa dados antigos com os campos novos
  // [v2.8] migração 7: "Só imagens do tipo" e "Só imagens de outros exemplares" viram "Só imagens da internet"
  //        (material indisponível); o detalhe vai para a observação
  if(S.v<7){S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(s.ac==="ti"||s.ac==="im"){if(!s.acn)s.acn=s.ac==="ti"?"imagens do tipo":"imagens de outros exemplares (não tipo)";s.ac="iw"}})));S.v=7}
+ // [v2.9] TRÊS PRAZOS da espécie (pz): h = fotografia de habitus, d = dissecção e lâminas, i = ilustração e fotos
+ //        (cada um: d = data, fx = prazo flexível, sqo = ordem no dia da sequência)
+ // migração 8: o prazo único antigo (d, dfx) vira o de dissecção e lâminas; nas espécies só de morfologia externa
+ //        ou "Por imagens" (sem dissecção), o de ilustração e fotos (estudo das estruturas)
+ S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{const z=s.pz=s.pz||{};["h","d","i"].forEach(k=>{z[k]=Object.assign({d:"",fx:0},z[k]||{})});
+  if(S.v<8&&s.d){const k=s.tp===ME||s.tp===IMG||(s.hid&&s.hid.dp)?"i":"d";if(!z[k].d)Object.assign(z[k],{d:s.d,fx:s.dfx?1:0},s.sqo?{sqo:s.sqo}:{})}
+  if(S.v<8){delete s.d;delete s.dfx;delete s.sqo}})));
+ if(S.v<8)S.v=8;
 }
 fix();
 // [v1.0] tela atual (aba, família, gênero, busca) · [v1.3] u = atividades da família/gerais
@@ -233,6 +246,7 @@ V.eo=null;V.mo=null;V.nvk="";   // [v2.5] empréstimo e matriz abertos; tipo de 
 V.fq="";V.fqg="";V.po=null;V.wo=null;V.tlo=null;V.rm="p";V.rg="s";V.rto=0;
 V.pl=null;   // [v2.7] planilha lida, à espera da confirmação da importação
 V.tq="s";V.as="cal";V.sqc=null;   // [v2.8] subaba de Tarefas (s sequência, b bancada) e da Agenda (cal, cd); datas que mudaram ao arrastar
+V.fqx={};V.gret=null;   // [v2.9] espécies abertas na Bancada (mais de 3 itens) e tela para onde a seta volta depois de abrir uma espécie
 // [v2.0] área que rola (usada pelos gestos de deslizar e pelo arrastar da tela Organizar)
 const pane=$("#app");
 // [v1.0] achar família e gênero · [v1.2] achar espécie · [v2.1] gênero só pelo código (gById)
@@ -254,6 +268,8 @@ function toast(m,u){const t=$("#toast");t.innerHTML=`<span>${esc(m)}</span>`+(u?
 function rm(msg,fn){const snap=JSON.stringify(S);fn();fix();S.t=Date.now();persist();closeM();render();UNDO=snap;toast(typeof msg==="function"?msg():msg,1);if(SY.on)syncLater()}
 // [v2.1] pergunta de confirmação dentro do app (no lugar da janelinha do navegador)
 function conf(msg,lab,fn){$("#modal").innerHTML=`<div class="sheet"><h3>Tem certeza?</h3><p>${esc(msg)}</p><div class="r"><button class="dng" data-a="ok">${esc(lab)}</button><button class="sec" data-a="cancel">Cancelar</button></div></div>`;$("#modal").classList.add("on");cb={ok:fn};syncHist()}
+// [v2.9] pergunta com título próprio e botão comum (não de perigo), ex.: destrancar uma repetição
+function ask(tt,msg,lab,fn){$("#modal").innerHTML=`<div class="sheet"><h3>${esc(tt)}</h3><p>${esc(msg)}</p><div class="r"><button class="pri" data-a="ok">${esc(lab)}</button><button class="sec" data-a="cancel">Cancelar</button></div></div>`;$("#modal").classList.add("on");cb={ok:fn};syncHist()}
 // [v2.1] copiar texto (relatório) para a área de transferência
 function copyText(s,msg){const ok=()=>toast(msg||"Copiado"),fb=()=>{const t=document.createElement("textarea");t.value=s;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")?ok():toast("Não foi possível copiar")}catch(e){toast("Não foi possível copiar")}t.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb()}
 
@@ -273,7 +289,11 @@ function prog(o){const[d,n]=units(o);return pgb(d,n)+`<small class="pgc">${n?d+"
 // [v1.0] janela de formulário (Salvar / Cancelar / Excluir) · [v2.0] passa a subir de baixo (visual no CSS) · [v2.3] campo caixinha (t:"chk")
 // [v2.7] tipos novos: t:"pick" (pílulas; o = [[valor,texto,cor]]), t:"cks" (grupo de caixinhas; o = [[nome,texto,classe]], x = nota)
 //        e t:"note" (só texto) · vis(v) = mostra o campo só quando der verdadeiro · on(el) = roda quando o campo muda
+// [v2.9] campo de data com botão ✕ (limpar) · t:"dz" = data + ✕ + caixinha "flexível" (fk = nome da caixinha) numa linha;
+//        lf(v) = texto do campo que muda conforme o resto do formulário
 function fld(f,v){const at=`data-f="${f.k||""}"`;
+ if(f.t==="date")return`<label ${at}>${f.l}<span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span></label>`;
+ if(f.t==="dz")return`<div class="dzr" ${at}><span class="dzl">${f.lf?f.lf(v):f.l}</span><div class="dzi"><span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span><label class="dzf"><input type="checkbox" name="${f.fk}"${v[f.fk]?" checked":""}><span>↔ flexível</span></label></div></div>`;
  if(f.t==="chk")return`<label class="ck" ${at}><input type="checkbox" name="${f.k}"${v[f.k]?" checked":""}><span>${f.l}</span></label>`;
  if(f.t==="note")return`<p class="fnote" ${at}>${f.l}</p>`;
  if(f.t==="cks")return`<div class="ckg" ${at}><small>${f.l}</small>${f.o.map(([k,l,c])=>`<label class="ck${c?" "+c:""}"><input type="checkbox" name="${k}"${v[k]?" checked":""}><span>${esc(l)}</span></label>`).join("")}${f.x?`<p>${f.x}</p>`:""}</div>`;
@@ -284,7 +304,7 @@ function form(title,fields,vals,ok,del,dl,ex){   // [v2.4] ex = botões extras [
  $("#modal").classList.add("on");cb={ok,del,fx:ex,F:fields};fvis();syncHist();
 }
 // [v2.7] mostra/esconde os campos que dependem de outros (ex.: sem prioridade em "Apenas dados")
-function fvis(){if(!cb||!cb.F)return;const v=vals();cb.F.forEach(f=>{if(!f.vis)return;const el=$(`#modal [data-f="${f.k}"]`);if(el)el.hidden=!f.vis(v)})}
+function fvis(){if(!cb||!cb.F)return;const v=vals();cb.F.forEach(f=>{const el=$(`#modal [data-f="${f.k}"]`);if(!el)return;if(f.vis)el.hidden=!f.vis(v);if(f.lf){const l=el.querySelector(".dzl");if(l)l.textContent=f.lf(v)}})}   // [v2.9] lf = texto que acompanha o formulário
 const closeM=()=>{$("#modal").classList.remove("on");cb=null;syncHist()};
 // [v2.8] aviso dentro da janela (antes do campo Situação): o que impede marcar como Concluído
 function pendWarn(P){let w=$("#modal .fwarn");if(!w){w=document.createElement("div");w.className="fwarn";const f=$('#modal [data-f="st"]')||$("#modal .sheet h3");f.parentNode.insertBefore(w,f)}
@@ -327,6 +347,8 @@ const A={
  undo(){if(!UNDO)return;S=JSON.parse(UNDO);S.t=Date.now();UNDO=null;V.kres=null;V.sqc=null;fix();persist();render();toast("Desfeito");if(SY.on)syncLater()},   // [v2.3] conta como mudança (para sincronizar)
  // [v2.4] botões extras das janelas (ex.: "Pular só este dia" numa repetição)
  fx(el){const x=cb&&cb.fx&&cb.fx[+el.dataset.i];if(x)x.f()},
+ // [v2.9] ✕ ao lado de uma data: apaga a data (e atualiza os campos que dependem dela)
+ dclr(el){const i=el.parentNode&&el.parentNode.querySelector("input");if(!i)return;i.value="";i.dispatchEvent(new Event("change",{bubbles:true}))},
  // [v2.7] escolher uma pílula no formulário (ex.: prioridade)
  pk(el){const w=el.closest(".flb"),i=w&&w.querySelector("input");if(!i)return;i.value=el.dataset.i;w.querySelectorAll(".pick button").forEach(b=>b.classList.toggle("on",b===el));const f=cb&&cb.F&&cb.F.find(x=>x.k===i.name);if(f&&f.on)f.on(i);fvis()},
 };

@@ -21,7 +21,7 @@ function vDash(){
  const T=allT(),G=[];S.f.forEach(f=>f.g.forEach(g=>G.push({f,g})));
  const rp=e=>e.rp&&e.rp.f,ag=S.ag.filter(e=>e.pn).map(e=>({ag:e,t:{t:e.t,c:"Agenda",d:rp(e)?nextOcc(e):e.d,s:rp(e)?STAT[0]:e.s,p:e.p,xi:e.xi,fx:e.fx}})),prep=[];
  const mxp=S.mx.filter(m=>m.pz&&mxPct(m)<100).map(m=>({mx:m,t:{t:"Matriz «"+m.n+"»",c:mxMol(m)?"Matriz molecular":"Matriz de caracteres",d:m.pz,s:STAT[0],fx:m.fx}}));   // [v2.8] prazo das matrizes   // [v2.4] repetição: próxima data
- G.forEach(x=>x.g.spp.forEach(s=>{if(s.d&&prepPend(s)&&spStt(x.g,s)!==DAD)prep.push({f:x.f,g:x.g,s,t:{t:prepName(s),c:s.tp===ME?ME:s.tp===IMG?"Por imagens":"Dissecção",d:s.d,s:STAT[0],fx:s.dfx}})}));   // [v2.8] por imagens e prazo flexível   // [v2.3] nome conforme o tipo de estudo
+ G.forEach(x=>x.g.spp.forEach(s=>{if(spStt(x.g,s)!==DAD)stOpen(s).forEach(k=>prep.push({f:x.f,g:x.g,s,t:{t:stName(s,k),c:stShort(s,k).replace(/^./,c=>c.toUpperCase()),d:s.pz[k].d,s:STAT[0],fx:s.pz[k].fx}}))}));   // [v2.9] um item para cada um dos três prazos da espécie
  const L={
   x:T.concat(ag).filter(x=>x.t.s===STAT[1]),
   p:T.concat(prep,ag,mxp).filter(x=>x.t.d&&x.t.s!==STAT[2]).sort((a,b)=>a.t.d.localeCompare(b.t.d)),
@@ -70,7 +70,7 @@ function prodH(){
   s.mol.ms.forEach(m=>{if(!isNA(m.l)){mt++;if(isD(m.l))ma++}})})));
  const T=allT(),td=T.filter(x=>x.t.s===STAT[2]).length,tile=(v,t,l)=>`<div><b>${v}<small>/${t}</small></b><span>${l}</span></div>`;
  return`<div class="grp">Produção</div><div class="stats">${STEPS.map((x,i)=>tile(c[x[0]],N[x[0]],PL[i])).join("")}</div><div class="stats${mt?"":" s3"}">${tile(hb,hn,"Habitus fotografados")}${tile(sok,sp,"Espécies com preparação completa")}${mt?tile(ma,mt,"Marcadores alinhados"):""}${tile(td,T.length,"Atividades concluídas")}</div>`
- +(wn?`<p class="note wst">🌐 Imagens da internet: ${wb} de ${wn} obtidas (buscas: ficam fora da produção de bancada)</p>`:"")
+ +(wn?`<p class="note wst">🌐 Imagens obtidas: ${wb} de ${wn}</p>`:"")
  +(S.mx.length?`<div class="stats s${Math.min(4,S.mx.length)} mxst">${S.mx.slice(0,4).map(m=>`<div data-a="mxop" data-i="${m.id}"><b>${mxPct(m)}<small>%</small></b><span>Matriz ${esc(m.n)}</span></div>`).join("")}</div>`:"");
 }
 

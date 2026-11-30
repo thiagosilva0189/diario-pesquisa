@@ -134,8 +134,12 @@ Object.assign(A,{
  tgf(){const a=!S.f.some(f=>f.o);S.f.forEach(f=>f.o=a?1:0);saveUI();render()},
  tgs(){const g=gen(V.f,V.g),a=!g.spp.some(s=>s.o);g.spp.forEach(s=>s.o=a?1:0);saveUI();render()},
  // [v1.0] abrir um gênero · [v1.6] já abre na aba da espécie certa · [v1.3] ou = abrir atividades gerais/família/subgrupo · [v2.4] guardam o caminho para o voltar
- og(el){const[f,g,s]=el.dataset.i.split("|");if(V.tab==="g")V.hs.push({u:V.u,f:V.f,g:V.g});else V.hs=[];V.tab="g";V.u=null;V.f=f;V.g=g;if(s)gen(f,g).spp.forEach(x=>x.o=x.id===s?1:0);dir=1;render();$("#app").scrollTop=0},
- ou(el){if(V.tab==="g")V.hs.push({u:V.u,f:V.f,g:V.g});else V.hs=[];V.tab="g";V.u=el.dataset.i;V.f=V.g=V.s=null;dir=1;render();$("#app").scrollTop=0},
+ og(el){const[f,g,s]=el.dataset.i.split("|");if(V.tab==="g")V.hs.push({u:V.u,f:V.f,g:V.g});else{V.hs=[];V.gret={tab:V.tab,ret:V.ret}}   // [v2.9] lembra a tela de onde veio (a seta volta para ela)
+  V.tab="g";V.u=null;V.f=f;V.g=g;if(s)gen(f,g).spp.forEach(x=>x.o=x.id===s?1:0);dir=1;render();const a=$("#app");a.scrollTop=0;
+  // [v2.9] com espécie: a tela já desce até ela (logo abaixo da faixa "Espécies de...")
+  const e=s&&a.querySelector(`.fh[data-i="${s}"]`);if(e)a.scrollTop+=e.getBoundingClientRect().top-a.getBoundingClientRect().top-62},
+ ou(el){if(V.tab==="g")V.hs.push({u:V.u,f:V.f,g:V.g});else{V.hs=[];V.gret={tab:V.tab,ret:V.ret}}   // [v2.9] idem
+  V.tab="g";V.u=el.dataset.i;V.f=V.g=V.s=null;dir=1;render();$("#app").scrollTop=0},
  // [v1.3] criar e editar subfamília/tribo · [v2.1] campo "Dentro de" e exclusão que mantém os gêneros · [v2.4] criar dentro de um subgrupo (já sugere a categoria seguinte)
  addGrp(el){const[fi,pi]=el.dataset.i.split("|"),f=fam(fi),q=pi&&grById(f,pi);form("Novo agrupamento (subfamília, tribo...)",grForm(f),{r:q?RANKS[Math.min(RANKS.indexOf(q.r)+1,RANKS.length-1)]:RANKS[0],pa:q?grPath(f,q):NOPA},v=>{if(!v.n)return;f.grp.push({id:uid(),n:v.n,r:v.r,pa:grId(f,v.pa),nt:v.nt,tasks:[],nts:[]});f.o=1;done()})},
  editGrp(el){const[fi,gi]=el.dataset.i.split("|"),f=fam(fi),x=grById(f,gi);form("Editar agrupamento",grForm(f,x),{n:x.n,r:x.r,pa:x.pa?grLab(f,x.pa):NOPA,nt:x.nt},v=>{if(!v.n)return;Object.assign(x,{n:v.n,r:v.r,pa:grId(f,v.pa),nt:v.nt});done()},()=>rm("Agrupamento excluído (os gêneros foram mantidos)",()=>{f.g.forEach(g=>{if(g.gr===x.id)g.gr=x.pa||""});f.grp.forEach(y=>{if(y.pa===x.id)y.pa=x.pa||""});f.grp=f.grp.filter(y=>y!==x)}))},
