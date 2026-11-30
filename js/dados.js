@@ -295,17 +295,16 @@ function prog(o){const[d,n]=units(o);return pgb(d,n)+`<small class="pgc">${n?d+"
 //        e t:"note" (só texto) · vis(v) = mostra o campo só quando der verdadeiro · on(el) = roda quando o campo muda
 // [v2.9] campo de data com botão ✕ (limpar) · t:"dz" = data + ✕ + caixinha "flexível" (fk = nome da caixinha) numa linha;
 //        lf(v) = texto do campo que muda conforme o resto do formulário
-// [v2.9.1] t:"tri" = três números lado a lado (o = [[nome,texto]]; x(v) = linha de baixo, ex.: o total);
-//          enterkeyhint="done": a tecla Enter do teclado do celular vira ✓ e salva (ver o ouvinte de Enter abaixo)
+// [v2.9.1] t:"tri" = três números lado a lado (o = [[nome,texto]]; x(v) = linha de baixo, ex.: o total)
 function fld(f,v){const at=`data-f="${f.k||""}"`;
  if(f.t==="date")return`<label ${at}>${f.l}<span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span></label>`;
  if(f.t==="dz")return`<div class="dzr" ${at}><span class="dzl">${f.lf?f.lf(v):f.l}</span><div class="dzi"><span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span><label class="dzf"><input type="checkbox" name="${f.fk}"${v[f.fk]?" checked":""}><span>↔ flexível</span></label></div></div>`;
  if(f.t==="chk")return`<label class="ck" ${at}><input type="checkbox" name="${f.k}"${v[f.k]?" checked":""}><span>${f.l}</span></label>`;
  if(f.t==="note")return`<p class="fnote" ${at}>${f.l}</p>`;
  if(f.t==="cks")return`<div class="ckg" ${at}><small>${f.l}</small>${f.o.map(([k,l,c])=>`<label class="ck${c?" "+c:""}"><input type="checkbox" name="${k}"${v[k]?" checked":""}><span>${esc(l)}</span></label>`).join("")}${f.x?`<p>${f.x}</p>`:""}</div>`;
- if(f.t==="tri")return`<div class="ftri" ${at}><span class="dzl">${f.l}</span><div class="tri">${f.o.map(([k,l])=>`<label><span>${l}</span><input name="${k}" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="done" value="${esc(v[k])}"></label>`).join("")}</div>${f.x?`<small class="trit">${f.x(v)}</small>`:""}</div>`;
+ if(f.t==="tri")return`<div class="ftri" ${at}><span class="dzl">${f.l}</span><div class="tri">${f.o.map(([k,l])=>`<label><span>${l}</span><input name="${k}" type="number" min="0" step="1" inputmode="numeric" value="${esc(v[k])}"></label>`).join("")}</div>${f.x?`<small class="trit">${f.x(v)}</small>`:""}</div>`;
  if(f.t==="pick")return`<div class="flb" ${at}><span>${f.l}</span><input type="hidden" name="${f.k}" value="${esc(v[f.k])}"><span class="pick">${f.o.map(([x,l,c])=>`<button type="button" class="${c||""}${x===(v[f.k]||"")?" on":""}" data-a="pk" data-i="${esc(x)}">${esc(l)}</button>`).join("")}</span></div>`;
- return`<label ${at}>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(v[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===v[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" enterkeyhint="done" value="${esc(v[f.k])}">`}</label>`}
+ return`<label ${at}>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(v[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===v[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" value="${esc(v[f.k])}">`}</label>`}
 function form(title,fields,vals,ok,del,dl,ex){   // [v2.4] ex = botões extras [{l:texto,f:função}]
  $("#modal").innerHTML=`<div class="sheet"><h3>${title}</h3>${fields.map(f=>fld(f,vals)).join("")}<div class="r"><button class="pri" data-a="ok">Salvar</button><button class="sec" data-a="cancel">Cancelar</button>${del?`<button class="dng" data-a="del">${dl||"Excluir"}</button>`:""}${(ex||[]).map((x,j)=>`<button class="sec" data-a="fx" data-i="${j}">${esc(x.l)}</button>`).join("")}</div></div>`;
  $("#modal").classList.add("on");cb={ok,del,fx:ex,F:fields};fvis();syncHist();
@@ -327,12 +326,22 @@ $("#modal").addEventListener("change",e=>{const n=e.target.name,f=cb&&cb.F&&cb.F
 $("#modal").addEventListener("input",e=>{if(e.target.closest(".tri"))return fvis();   // [v2.9.1] total enquanto digita
  if(!e.target.classList.contains("ckq"))return;const q=nz(e.target.value.trim());
  document.querySelectorAll("#modal .ckg").forEach(g=>{let k=0;g.querySelectorAll("label.ck").forEach(l=>{const ok=!q||nz(l.textContent).includes(q);l.hidden=!ok;if(ok)k++});g.hidden=!k})});
-// [v2.9.1] ENTER num campo de uma linha = botão principal da janela (Salvar). Nas caixas de texto grandes
-//          o Enter continua pulando linha (no computador, Ctrl+Enter salva); no filtro das listas, só fecha o teclado.
-//          Nas confirmações de exclusão o botão é de perigo (não é o principal), então o Enter não exclui nada.
-$("#modal").addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter")return;
- if(t.tagName==="TEXTAREA"?!(e.ctrlKey||e.metaKey):t.tagName!=="INPUT"||/^(checkbox|radio|button|hidden|file)$/.test(t.type))return;
- e.preventDefault();if(t.classList.contains("ckq"))return t.blur();const b=$("#modal .sheet>.r .pri");if(b){t.blur();b.click()}});
+// [v2.9.2] ENTER NO COMPUTADOR = botão verde da janela (Salvar, Destrancar...), esteja o cursor onde estiver: num campo,
+//          numa lista de escolha, numa pílula tocada com o mouse ou em lugar nenhum. Exceções: nas caixas de texto grandes
+//          o Enter pula linha (Ctrl+Enter salva); um botão escolhido com a tecla Tab responde ao Enter como sempre; a
+//          confirmação de exclusão (botão vermelho) e a escolha de versão do Google Drive não respondem ao Enter.
+//          No CELULAR (tela de toque) nada muda: o Enter do teclado passa para o campo seguinte, como antes da 2.9.1.
+const PC=matchMedia("(hover:hover) and (pointer:fine)");   // computador: mouse ou touchpad (no celular, só toque)
+let KBF=false;   // o foco chegou pela tecla Tab? (um toque ou clique desfaz)
+document.addEventListener("keydown",e=>{if(e.key==="Tab")KBF=true},true);
+document.addEventListener("pointerdown",()=>{KBF=false},true);
+document.addEventListener("keydown",e=>{const M=$("#modal");if(e.key!=="Enter"||e.isComposing||!M.classList.contains("on")||!PC.matches)return;
+ const t=e.target,inM=M.contains(t);
+ if(inM&&t.tagName==="TEXTAREA"&&!(e.ctrlKey||e.metaKey))return;                        // caixa de texto grande: pula linha
+ if(inM&&/^(BUTTON|A|SUMMARY)$/.test(t.tagName)&&KBF)return;                          // botão escolhido com Tab
+ e.preventDefault();e.stopPropagation();                                                // nada atrás da janela responde ao Enter
+ if(!cb||(t.classList&&t.classList.contains("ckq")))return;                             // escolha do Drive (sem cb) e filtro das listas
+ const b=$("#modal .sheet>.r .pri");if(b){if(inM&&t.blur)t.blur();b.click()}},true);
 // [v1.2] botões de 1 clique (modelos)
 const chip=(a,i,t)=>`<button class="chip" data-a="${a}" data-i="${esc(i)}">+ ${esc(t==null?i:t)}</button>`;
 

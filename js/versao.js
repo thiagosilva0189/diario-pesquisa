@@ -200,10 +200,14 @@
 //       (alfabética, ano de descrição, prioridade, situação ou prazo; espécie-
 //       tipo em primeiro e sem nome no fim, se quiser), guardada no gênero, ou
 //       TOCANDO NA SEQUÊNCIA desejada.
+// v2.9.2 (30/11) ENTER: no COMPUTADOR, aciona o botão verde da janela (Salvar,
+//       Destrancar...) esteja o cursor onde estiver (nas caixas de texto grandes
+//       continua pulando linha; Ctrl+Enter salva). No CELULAR voltou a ser como
+//       antes: o Enter do teclado passa para o campo seguinte.
 //
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.9.1";   // mude aqui quando atualizar o app
+const VERSAO="2.9.2";   // mude aqui quando atualizar o app
