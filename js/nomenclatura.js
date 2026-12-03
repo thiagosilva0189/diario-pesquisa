@@ -119,7 +119,7 @@ Object.assign(A,{
  tydz(el){const s=spc(V.f,V.g,el.dataset.i);if(!s)return;s.ty.dz=el.checked?1:0;save();render()},
  // [v2.5] checklist: caixinha de 3 estados, abrir o Material-tipo e LSID do ZooBank
  nvc(el){const o=own(),k=el.dataset.i.split("|")[1];o.nv=o.nv||{};o.nv[k]=nxt(o.nv[k]);save();render()},
- nvgo(){const s=own();if(!s||!s.ty)return;if(!S.cfg.sty)return toast("Ligue a seção Material-tipo nas Configurações");
+ nvgo(){const s=own();if(!s||!s.ty)return;if(!secOn(s,"ty"))return toast("Ligue a seção Material-tipo (nas Configurações, no gênero ou em Editar espécie)");   /* [v2.9.3] */
   s.op=s.op||{};s.op.ty=1;saveUI();render();const b=document.querySelector(`[data-sp="${s.id}"] .acc-h[data-i$="|ty"]`);if(b)b.scrollIntoView({block:"start"})},
  zbl(){const o=own();o.nv=o.nv||{};form("Registro no ZooBank",[{k:"lsid",l:"LSID (ex.: urn:lsid:zoobank.org:act:...)",t:"area"},{k:"d",l:"Data do registro",t:"date"}],{lsid:o.nv.lsid,d:isDate(o.nv.zb)?o.nv.zb:""},v=>{o.nv.lsid=v.lsid.replace(/\s+/g,"");if(v.d)o.nv.zb=v.d;else if(o.nv.lsid&&!isD(o.nv.zb))o.nv.zb=today();done()})},
  // [v2.5] Painel: mostrar/esconder os táxons de um tipo de ato

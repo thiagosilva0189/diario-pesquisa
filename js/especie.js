@@ -38,7 +38,22 @@ const EXT=["Holótipo","Parátipo","Lectótipo","Paralectótipo","Síntipo","Ne�
 const imgW=s=>s&&s.tp===IMG?{w:1}:{};
 // [v2.7] seções que cada espécie pode esconder (as outras aparecem sempre) e se a seção está ligada (Configurações + espécie)
 const SVO=[["at","Atos nomenclaturais"],["hb","Imagens de habitus"],["dp","Dissecção e preparação das peças"],["me","Morfologia externa"],["mo","Dados moleculares"]];
-const secOn=(s,k)=>!!S.cfg["s"+k]&&!(s&&s.hid&&s.hid[k]);
+// [v2.9.3] SEÇÕES EM TRÊS NÍVEIS: Configurações › gênero › espécie. O gênero e a espécie guardam só o que foge do que
+//         herdam: son = ligada aqui (mesmo desligada acima) e hid = desligada aqui. O que o gênero escolhe vale para ele
+//         (atos, checklist e distribuição do gênero) e para as espécies dele, que ainda podem mudar as suas.
+//         Nomes das seções na janela da espécie (SECS tem os nomes das Configurações)
+const SECN={at:"Atos nomenclaturais",nv:"Checklist da espécie nova",ty:"Material-tipo",lo:"Material (próprio e de empréstimo)",di:"Distribuição geográfica",hb:"Imagens de habitus",dp:"Dissecção e preparação das peças",me:"Morfologia externa",mo:"Dados moleculares",ta:"Atividades da espécie",nt:"Diário de notas"};
+const GOF=new WeakMap();   // espécie → gênero (refeito quando a espécie muda de gênero ou é nova)
+function gOf(s){let g=GOF.get(s);if(g&&g.spp.includes(s))return g;g=null;S.f.forEach(f=>f.g.forEach(x=>x.spp.forEach(y=>{GOF.set(y,x);if(y===s)g=x})));return g}
+const secCfg=k=>!!S.cfg["s"+k];
+const secLv=(o,k,up)=>!(o&&o.hid&&o.hid[k])&&(!!(o&&o.son&&o.son[k])||up);   // desligada aqui > ligada aqui > herdada
+const secG=(g,k)=>secLv(g,k,secCfg(k));                                       // no gênero
+const secUp=(s,k,g)=>{g=g||gOf(s);return g?secG(g,k):secCfg(k)};            // o que a espécie herda
+const secOn=(s,k)=>!s?secCfg(k):s.spp?secG(s,k):secLv(s,k,secUp(s,k));
+// caixinhas das seções (Editar espécie e Editar gênero): as que dá para esconder (SVO) e as desligadas acima, que dá
+// para ligar aqui; a dica diz onde ela está desligada · up(k) = herdada ligada? · ond = "nas Configurações" ou "no gênero"
+const secCks=(up,ond,nm)=>SECS.filter(([k])=>SVO.some(x=>x[0]===k)||!up(k)).map(([k,l])=>["s_"+k,nm?nm[k]:l,"",up(k)?"":"desligada "+ond(k)]);
+const secOnd=g=>k=>!secCfg(k)||!g?"nas Configurações":"no gênero";
 // [v2.8] as seções Dissecção (dp) e Morfologia externa (me) aparecem conforme o tipo de estudo (dissecção: só dp;
 //        morfologia externa e "Por imagens": só me), quando a tabela já tem linhas ou quando foram ligadas à mão em
 //        Editar espécie › Seções desta espécie (shw). Antes a caixinha "Morfologia externa" não fazia nada.
@@ -72,7 +87,7 @@ function pTab(L,ST,a,d,leg,key){
 }
 // [v2.4] SEÇÃO RETRÁTIL da espécie: cabeçalho com resumo; aberta/fechada fica guardado na própria espécie (s.op)
 // [v2.7] a espécie pode esconder algumas seções (s.hid)
-function accH(s,k,title,sum,body){if(!S.cfg["s"+k]||(s.hid&&s.hid[k]))return"";const op=!!(s.op&&s.op[k]);
+function accH(s,k,title,sum,body){if(!secOn(s,k))return"";/* [v2.9.3] Configurações › gênero › espécie */const op=!!(s.op&&s.op[k]);
  return`<div class="acc${op?" open":""}"><button class="acc-h" data-a="sec" data-i="${s.id}|${k}"><b>${title}</b><small>${sum}</small><span>${op?"▾":"▸"}</span></button>${op?`<div class="acc-b">${body()}</div>`:""}</div>`}
 const sumDN=(L,ST)=>{const[d,n]=cntDN(L,ST);return n?d+"/"+n+" feitas":L.length?"nada a fazer":"vazio"};
 const naLeg=()=>S.cfg.na?" · 2º toque: não será realizada":"";
@@ -236,29 +251,33 @@ const sForm=(g,s)=>[{k:"n",l:"Nome da espécie (só o epíteto, ex.: punctatus; 
  {k:"tsp",l:"Espécie-tipo do gênero (só uma por gênero)",t:"chk"},   // [v2.8]
  {k:"st",l:"Situação",t:"sel",o:[IGS(g)].concat(GST)},
  {k:"p",l:"Prioridade",t:"pick",o:[["","Igual ao gênero"+(g.p&&g.st!==DAD?" ("+g.p.toLowerCase()+")":"")]].concat(PRIO.map((x,i)=>[x,x,PCOL[i]])),vis:v=>sttOf(g,v)!==DAD},
- {k:"tp",l:"Tipo de estudo",t:"sel",o:TPO.map(x=>x[1]),vis:v=>sttOf(g,v)!==DAD,on:el=>tpOn(el,s)},
+ {k:"tp",l:"Tipo de estudo",t:"sel",o:TPO.map(x=>x[1]),vis:v=>sttOf(g,v)!==DAD,on:el=>tpOn(el,s,g)},
  ...pzF(v=>sttOf(g,v)!==DAD),   // [v2.9] três prazos (habitus, dissecção e lâminas, ilustração e fotos)
- {k:"secs",l:"Seções desta espécie",t:"cks",o:SVO.map(([k,l])=>["s_"+k,l]),x:"Material-tipo, material, distribuição, atividades e notas aparecem sempre. O material (próprio, de empréstimo ou indisponível) fica na seção Material."},
+ {k:"secs",l:"Seções desta espécie",t:"cks",o:secCks(k=>secUp(s,k,g),secOnd(g),SECN),x:"As seções desligadas nas Configurações ou no gênero aparecem aqui para você ligar só nesta espécie. Material-tipo, material, distribuição, atividades e notas não se escondem por espécie. O material (próprio, de empréstimo ou indisponível) fica na seção Material."},   // [v2.9.3]
  {k:"nt",l:"Notas",t:"area"}];
 // [v2.9] CAMPOS DOS TRÊS PRAZOS (Editar espécie e janela "Prazos" da Sequência): data, ✕ e "↔ flexível" numa linha
 //        ok(v) = mostrar os prazos? · s = espécie: sem as caixinhas de seções no formulário, as etapas seguem a espécie
-const pzOn=(v,k,s)=>{if(s&&!("s_hb" in v))return stOn(s,k);const H=S.cfg.shb&&v.s_hb,P=S.cfg.sdp&&v.s_dp,M=S.cfg.sme&&v.s_me;return k==="h"?!!H:k==="d"?!!P:!!(P||M)};
+const pzOn=(v,k,s)=>{if(s&&!("s_hb" in v))return stOn(s,k);const H=v.s_hb,P=v.s_dp,M=v.s_me;/* [v2.9.3] a caixinha já diz se vale */return k==="h"?!!H:k==="d"?!!P:!!(P||M)};
 const pzLab=(v,k,s)=>{const tp=v.tp!==undefined?tpV(v.tp):s&&s.tp,P="s_dp" in v?!!v.s_dp:s?secShown(s,"dp"):true;
  return"Prazo · "+(k==="h"?(tp===IMG?"imagens de habitus":"fotografia de habitus"):k==="d"?"dissecção e lâminas":P?"ilustração e fotos das lâminas":tp===IMG?"estruturas nas imagens":"morfologia externa (exame, ilustração e fotos)")};
 const pzF=(ok,s)=>STG.map(k=>({k:"z"+k,fk:"f"+k,t:"dz",lf:v=>pzLab(v,k,s),vis:v=>(!ok||ok(v))&&pzOn(v,k,s)}));
 const pzVals=(s,o)=>{STG.forEach(k=>{o["z"+k]=s.pz[k].d;o["f"+k]=s.pz[k].fx?"1":""});return o};
 const pzSave=(s,v)=>STG.forEach(k=>{const z=s.pz[k],d=v["z"+k]||"";if(d!==z.d)delete z.sqo;z.d=d;z.fx=d&&v["f"+k]?1:0});
 // [v2.8] trocar o tipo de estudo marca as seções que combinam com ele (dá para mudar antes de salvar)
-function tpOn(el,s){const t=tpV(el.value),ext=t===ME||t===IMG,a=$('#modal [name="s_dp"]'),b=$('#modal [name="s_me"]');
- if(a)a.checked=!ext||!!(s&&s.parts.length);if(b)b.checked=ext||!!(s&&s.me.length)}
+// [v2.9.3] só marca a seção que vale para a espécie (ligada nas Configurações/no gênero, ou ligada nela)
+function tpOn(el,s,g){const t=tpV(el.value),ext=t===ME||t===IMG,a=$('#modal [name="s_dp"]'),b=$('#modal [name="s_me"]'),ok=k=>!!(s&&s.son&&s.son[k])||(s?secUp(s,k,g):secG(g,k));
+ if(a)a.checked=ok("dp")&&(!ext||!!(s&&s.parts.length));if(b)b.checked=ok("me")&&(ext||!!(s&&s.me.length))}
 const spVals=(g,s)=>{const o=pzVals(s,{n:s.n,un:s.un?"1":"",au:s.au,an:s.an,cb:s.cn?CBO[1]:CBO[0],tsp:s.tsp?"1":"",st:s.st||IGS(g),p:s.p||"",tp:tpL(s.tp),nt:s.nt});   // [v2.9] três prazos
- SVO.forEach(([k])=>{o["s_"+k]=s.hid&&s.hid[k]?"":(k==="dp"||k==="me")&&!(secDef(s,k)||(s.shw&&s.shw[k]))?"":"1"});return o};
+ SECS.forEach(([k])=>{o["s_"+k]=(k==="dp"||k==="me"?secShown(s,k):secOn(s,k))?"1":""});return o};   // [v2.9.3] como está valendo
 function spSave(g,s,v){Object.assign(s,{n:v.n,un:v.un||SPUN.test(v.n)?1:0,au:v.au,an:v.an,cn:v.cb===CBO[1]?1:0,st:v.st===IGS(g)?"":v.st,p:v.p||"",tp:tpV(v.tp),nt:v.nt});
  s.pz=s.pz||{h:{d:"",fx:0},d:{d:"",fx:0},i:{d:"",fx:0}};pzSave(s,v);   // [v2.9] três prazos
  // [v2.8] espécie-tipo: só uma por gênero (marcar outra desmarca a anterior)
  if(v.tsp){if(!s.tsp&&g.spp.some(x=>x!==s&&x.tsp)){g.spp.forEach(x=>{if(x!==s)x.tsp=0});toast("A espécie-tipo agora é "+abbr(g,s.n))}s.tsp=1}else s.tsp=0;
  // [v2.7] seções desta espécie · [v2.8] dissecção e morfologia externa: guarda só o que foge do padrão do tipo de estudo
- s.hid={};s.shw={};SVO.forEach(([k])=>{const on=!!v["s_"+k];if(k==="dp"||k==="me"){const df=secDef(s,k);if(on&&!df)s.shw[k]=1;else if(!on&&df)s.hid[k]=1}else if(!on)s.hid[k]=1})}
+ // [v2.9.3] e só o que foge do que vem do gênero/Configurações: son = ligada só nela, hid = desligada só nela
+ s.hid=s.hid||{};s.shw=s.shw||{};s.son=s.son||{};
+ SECS.forEach(([k])=>{if(!(("s_"+k) in v))return;const on=!!v["s_"+k],u=secUp(s,k,g),dx=k==="dp"||k==="me";delete s.hid[k];delete s.shw[k];delete s.son[k];
+  if(on&&!u)s.son[k]=1;if(!on&&u&&(!dx||secDef(s,k)))s.hid[k]=1;if(on&&dx&&!secDef(s,k))s.shw[k]=1})}
 // [v2.7] tipo de estudo mais comum entre as espécies do gênero (padrão da espécie nova)
 function tpMais(g){const C={};g.spp.forEach(s=>{if(s.tp&&s.tp!==TPO[0][0])C[s.tp]=(C[s.tp]||0)+1});const k=Object.keys(C).sort((a,b)=>C[b]-C[a])[0];return k||g.est||TPO[0][0]}
 // [v2.7] já existe espécie com esse nome no gênero? (1º Salvar avisa; o 2º confirma)
@@ -296,7 +315,7 @@ Object.assign(A,{
  // [v2.7] situação/prioridade "Igual ao gênero", tipo de estudo mais comum no gênero, acesso ao material, seções,
  //        aviso de nome repetido e "Mover para outro gênero"
  // [v2.8] espécie-tipo, prazo flexível e seções que seguem o tipo de estudo; sem "Acesso ao material" (agora na seção Material)
- addSp(){const g=gen(V.f,V.g),dd=g.st===DAD,tp=tpMais(g),ext=tp===ME||tp===IMG,v0={st:IGS(g),p:"",tp:tpL(tp),cb:CBO[0]};SVO.forEach(([k])=>{v0["s_"+k]=dd&&k!=="at"?"":k==="dp"?(ext?"":"1"):k==="me"?(ext?"1":""):"1"});
+ addSp(){const g=gen(V.f,V.g),dd=g.st===DAD,tp=tpMais(g),ext=tp===ME||tp===IMG,v0={st:IGS(g),p:"",tp:tpL(tp),cb:CBO[0]};SECS.forEach(([k])=>{v0["s_"+k]=!secG(g,k)||dd&&SVO.some(x=>x[0]===k)&&k!=="at"?"":k==="dp"?(ext?"":"1"):k==="me"?(ext?"1":""):"1"});   // [v2.9.3] como vale no gênero
   form("Nova espécie",sForm(g),v0,v=>{if(!v.n)return toast("Informe o nome");if(spDup(g,v.n))return;const s={id:uid(),parts:[],hab:[],me:[],tasks:[],nts:[]};spSave(g,s,v);g.spp.push(s);done()})},
  // [v2.8] Concluído só sem pendências (o aviso diz o que falta)
  editSp(){const g=gen(V.f,V.g),s=own();form("Editar espécie",sForm(g,s),spVals(g,s),v=>{if(!v.n)return toast("Informe o nome");if(sttOf(g,v)===GST[4]&&spStt(g,s)!==GST[4]){const P=pendSp(s);if(P.length)return pendWarn(P)}if(spDup(g,v.n,s))return;spSave(g,s,v);done()},()=>conf("Excluir a espécie "+s.n+" e todo o seu progresso?","Excluir",()=>rm("Espécie excluída",()=>{g.spp=g.spp.filter(x=>x!==s);V.s=null})),"",[{l:"Mover para outro gênero",f:()=>mvSp(g,s)}])},

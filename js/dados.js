@@ -220,6 +220,8 @@ function fix(){ // completa dados antigos com os campos novos
   S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{s.parts.forEach(p=>{p.n=rn(p.n)});if(s.st===g.st)s.st="";if(s.p===g.p)s.p=""})));S.v=6}
  // [v2.8] espécie: seções ligadas à mão (shw) e observação do material indisponível (acn)
  S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{s.shw=s.shw||{};if(s.acn===undefined)s.acn=""})));
+ // [v2.9.3] seções ligadas/desligadas no gênero (valem para as espécies dele) e ligadas só na espécie (son)
+ S.f.forEach(f=>f.g.forEach(g=>{g.hid=g.hid||{};g.son=g.son||{};g.spp.forEach(s=>{s.son=s.son||{}})}));
  // [v2.8] migração 7: "Só imagens do tipo" e "Só imagens de outros exemplares" viram "Só imagens da internet"
  //        (material indisponível); o detalhe vai para a observação
  if(S.v<7){S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(s.ac==="ti"||s.ac==="im"){if(!s.acn)s.acn=s.ac==="ti"?"imagens do tipo":"imagens de outros exemplares (não tipo)";s.ac="iw"}})));S.v=7}
@@ -293,6 +295,7 @@ function prog(o){const[d,n]=units(o);return pgb(d,n)+`<small class="pgc">${n?d+"
 // [v1.0] janela de formulário (Salvar / Cancelar / Excluir) · [v2.0] passa a subir de baixo (visual no CSS) · [v2.3] campo caixinha (t:"chk")
 // [v2.7] tipos novos: t:"pick" (pílulas; o = [[valor,texto,cor]]), t:"cks" (grupo de caixinhas; o = [[nome,texto,classe]], x = nota)
 //        e t:"note" (só texto) · vis(v) = mostra o campo só quando der verdadeiro · on(el) = roda quando o campo muda
+// [v2.9.3] t:"cks": 4º item opcional = dica pequena embaixo do texto (ex.: "desligada nas Configurações")
 // [v2.9] campo de data com botão ✕ (limpar) · t:"dz" = data + ✕ + caixinha "flexível" (fk = nome da caixinha) numa linha;
 //        lf(v) = texto do campo que muda conforme o resto do formulário
 // [v2.9.1] t:"tri" = três números lado a lado (o = [[nome,texto]]; x(v) = linha de baixo, ex.: o total)
@@ -301,7 +304,7 @@ function fld(f,v){const at=`data-f="${f.k||""}"`;
  if(f.t==="dz")return`<div class="dzr" ${at}><span class="dzl">${f.lf?f.lf(v):f.l}</span><div class="dzi"><span class="dwr"><input name="${f.k}" type="date" value="${esc(v[f.k])}"><button type="button" class="dclr" data-a="dclr" aria-label="Limpar a data" title="Limpar a data">✕</button></span><label class="dzf"><input type="checkbox" name="${f.fk}"${v[f.fk]?" checked":""}><span>↔ flexível</span></label></div></div>`;
  if(f.t==="chk")return`<label class="ck" ${at}><input type="checkbox" name="${f.k}"${v[f.k]?" checked":""}><span>${f.l}</span></label>`;
  if(f.t==="note")return`<p class="fnote" ${at}>${f.l}</p>`;
- if(f.t==="cks")return`<div class="ckg" ${at}><small>${f.l}</small>${f.o.map(([k,l,c])=>`<label class="ck${c?" "+c:""}"><input type="checkbox" name="${k}"${v[k]?" checked":""}><span>${esc(l)}</span></label>`).join("")}${f.x?`<p>${f.x}</p>`:""}</div>`;
+ if(f.t==="cks")return`<div class="ckg" ${at}><small>${f.l}</small>${f.o.map(([k,l,c,d])=>`<label class="ck${c?" "+c:""}"><input type="checkbox" name="${k}"${v[k]?" checked":""}><span>${esc(l)}${d?`<small class="ckh">${esc(d)}</small>`:""}</span></label>`).join("")}${f.x?`<p>${f.x}</p>`:""}</div>`;
  if(f.t==="tri")return`<div class="ftri" ${at}><span class="dzl">${f.l}</span><div class="tri">${f.o.map(([k,l])=>`<label><span>${l}</span><input name="${k}" type="number" min="0" step="1" inputmode="numeric" value="${esc(v[k])}"></label>`).join("")}</div>${f.x?`<small class="trit">${f.x(v)}</small>`:""}</div>`;
  if(f.t==="pick")return`<div class="flb" ${at}><span>${f.l}</span><input type="hidden" name="${f.k}" value="${esc(v[f.k])}"><span class="pick">${f.o.map(([x,l,c])=>`<button type="button" class="${c||""}${x===(v[f.k]||"")?" on":""}" data-a="pk" data-i="${esc(x)}">${esc(l)}</button>`).join("")}</span></div>`;
  return`<label ${at}>${f.l}${f.t==="area"?`<textarea name="${f.k}">${esc(v[f.k])}</textarea>`:f.t==="sel"?`<select name="${f.k}">${f.o.map(o=>`<option${o===v[f.k]?" selected":""}>${esc(o)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" value="${esc(v[f.k])}">`}</label>`}

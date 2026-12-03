@@ -21,7 +21,8 @@
 //   painel.js      aba Painel: ‼, Hoje, Produção e prazos
 //   agenda.js      aba Agenda: calendário, repetições, escala, feriados e
 //                  contagens regressivas (subaba Contagens)
-//   tarefas.js     aba Tarefas: sequência com datas (arrastar, prazo flexível)
+//   tarefas.js     aba Tarefas: sequência com datas (mudar de lugar por toques,
+//                  prazo flexível, cadeado)
 //                  e a fila de bancada
 //   relatorio.js   Relatório do período (concluídas) e troca para o de progresso
 //   google.js      arquivos .ics e conta Google (Drive e Google Agenda)
@@ -205,9 +206,22 @@
 //       continua pulando linha; Ctrl+Enter salva). No CELULAR voltou a ser como
 //       antes: o Enter do teclado passa para o campo seguinte.
 //
+// v2.9.3 (03/12) SEQUÊNCIA POR TOQUES no lugar de arrastar: o botão ↕ escolhe a
+//       tarefa; as faixas "Colocar aqui" mostram a data que ela vai ter e
+//       quantas outras mudam; ▲ ▼ andam um lugar de cada vez; Pronto termina.
+//       DIAS EM BLOCO: as tarefas que dividem um dia andam juntas para o mesmo
+//       dia seguinte (não aparece "Colocar aqui" entre duas do mesmo dia).
+//       CADEADO COM UM TOQUE: aberto (flexível) tranca, fechado destranca.
+//       REPETIÇÕES em todas as datas até a última tarefa da sequência (no
+//       máximo 6 meses), com × para excluir só aquela data. SEÇÕES EM TRÊS
+//       NÍVEIS: as desligadas nas Configurações podem ser ligadas só num gênero
+//       (Editar gênero › Seções; vale para o gênero e as espécies dele) ou só
+//       numa espécie (Editar espécie › Seções desta espécie), com o aviso
+//       "desligada nas Configurações" / "no gênero".
+//
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.9.2";   // mude aqui quando atualizar o app
+const VERSAO="2.9.3";   // mude aqui quando atualizar o app

@@ -43,7 +43,7 @@ function empPrazo(e){if(!e||e.st===EST[2]||!e.dd)return"";const n=D8(e.dd)-D8(to
 
 // ===== MATERIAL DA ESPÉCIE (próprio e de empréstimo) =====
 // [v2.5] etiquetas: material próprio e de empréstimo (âmbar; vermelho perto do prazo); full = uma por empréstimo, tocável
-function loChips(s,full){if(!S.cfg.slo||!s.lo.length)return"";
+function loChips(s,full){if(!secOn(s,"lo")||!s.lo.length)return"";   /* [v2.9.3] seção da espécie */
  const P=s.lo.filter(l=>l.o!=="e"),E=s.lo.filter(l=>l.o==="e"&&(empById(l.e)||{}).st!==EST[2]);
  let h=P.length?`<span class="chip">Próprio: ${esc(exTxt(P))}</span>`:"";
  if(full)h+=[...new Set(E.map(l=>l.e))].map(id=>{const e=empById(id),z=empPrazo(e);return`<button class="chip emp${z?" "+z:""}" data-a="emo" data-i="${id}">${esc((e&&e.inst)||"Empréstimo")}: ${esc(exTxt(E.filter(l=>l.e===id)))}${e&&e.dd?" · até "+fmt(e.dd):""}</button>`}).join("");
