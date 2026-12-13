@@ -21,7 +21,7 @@ function vDash(){
  const T=allT(),G=[];S.f.forEach(f=>f.g.forEach(g=>G.push({f,g})));
  const rp=e=>e.rp&&e.rp.f,ag=S.ag.filter(e=>e.pn).map(e=>({ag:e,t:{t:e.t,c:"Agenda",d:rp(e)?nextOcc(e):e.d,s:rp(e)?STAT[0]:e.s,p:e.p,xi:e.xi,fx:e.fx}})),prep=[];
  const mxp=S.mx.filter(m=>m.pz&&mxPct(m)<100).map(m=>({mx:m,t:{t:"Matriz «"+m.n+"»",c:mxMol(m)?"Matriz molecular":"Matriz de caracteres",d:m.pz,s:STAT[0],fx:m.fx}}));   // [v2.8] prazo das matrizes   // [v2.4] repetição: próxima data
- G.forEach(x=>x.g.spp.forEach(s=>{if(spStt(x.g,s)!==DAD)stOpen(s).forEach(k=>prep.push({f:x.f,g:x.g,s,t:{t:stName(s,k),c:stShort(s,k).replace(/^./,c=>c.toUpperCase()),d:s.pz[k].d,s:STAT[0],fx:s.pz[k].fx}}))}));   // [v2.9] um item para cada um dos três prazos da espécie
+ G.forEach(x=>x.g.spp.forEach(s=>{if(spStt(x.g,s)!==DAD)stOpen(s).forEach(k=>prep.push({f:x.f,g:x.g,s,t:{t:stName(s,k),c:stShort(s,k).replace(/^./,c=>c.toUpperCase()),d:pzG(s,k).d,s:STAT[0],fx:pzG(s,k).fx}}))}));   // [v2.9] um item para cada prazo da espécie
  const L={
   x:T.concat(ag).filter(x=>x.t.s===STAT[1]),
   p:T.concat(prep,ag,mxp).filter(x=>x.t.d&&x.t.s!==STAT[2]).sort((a,b)=>a.t.d.localeCompare(b.t.d)),
@@ -60,16 +60,17 @@ function xiH(){const td=today(),L=[];
 // [v2.5] % de células codificadas de cada matriz (até 4; tocar abre a matriz)
 // [v2.7] "Peças em lâmina"; espécies "Apenas dados" não contam na preparação completa
 function prodH(){
- const c={d:0,l:0,i:0,f:0},N={d:0,l:0,i:0,f:0},PL=["Peças dissecadas","Peças em lâmina","Peças ilustradas","Peças fotografadas"];let hb=0,hn=0,sp=0,sok=0,ma=0,mt=0,wb=0,wn=0;
+ // [v2.10] um número para cada etapa da dissecção ligada, contando só as peças em que ela vale
+ const ST=stgOn(),c={},N={};ST.forEach(x=>{c[x.k]=0;N[x.k]=0});let hb=0,hn=0,sp=0,sok=0,ma=0,mt=0,wb=0,wn=0;
  S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)!==DAD&&(s.parts.length||s.hab.length||s.me.length)){sp++;if(!prepPend(s))sok++}
   // [v2.8] imagem da internet: só a ilustração conta como produção; obter a imagem é busca (contada à parte)
   const wc=v=>{if(!isNA(v)){wn++;if(isD(v))wb++}};
-  s.parts.forEach(p=>STEPS.forEach(x=>{const v=p[x[0]];if(!isB(p,x[0])){if(x[0]==="f")wc(v);return}if(!isNA(v)){N[x[0]]++;if(isD(v))c[x[0]]++}}));
+  const perm=isPerm(s);s.parts.forEach(p=>ST.forEach(x=>{if(!stAp(x,p,perm))return;const v=p[x.k];if(!isB(p,x.k)){if(WEB.includes(x.k))wc(v);return}if(!isNA(v)){N[x.k]++;if(isD(v))c[x.k]++}}));
   s.me.forEach(p=>{if(p.w)wc(p.f)});
   s.hab.forEach(h=>{if(h.w)return wc(h.x);if(!isNA(h.x)){hn++;if(isD(h.x))hb++}});
   s.mol.ms.forEach(m=>{if(!isNA(m.l)){mt++;if(isD(m.l))ma++}})})));
  const T=allT(),td=T.filter(x=>x.t.s===STAT[2]).length,tile=(v,t,l)=>`<div><b>${v}<small>/${t}</small></b><span>${l}</span></div>`;
- return`<div class="grp">Produção</div><div class="stats">${STEPS.map((x,i)=>tile(c[x[0]],N[x[0]],PL[i])).join("")}</div><div class="stats${mt?"":" s3"}">${tile(hb,hn,"Habitus fotografados")}${tile(sok,sp,"Espécies com preparação completa")}${mt?tile(ma,mt,"Marcadores alinhados"):""}${tile(td,T.length,"Atividades concluídas")}</div>`
+ return`<div class="grp">Produção</div>${ST.length?`<div class="stats">${ST.map(x=>tile(c[x.k],N[x.k],x.pl)).join("")}</div>`:""}<div class="stats${mt?"":" s3"}">${tile(hb,hn,"Habitus fotografados")}${tile(sok,sp,"Espécies com preparação completa")}${mt?tile(ma,mt,"Marcadores alinhados"):""}${tile(td,T.length,"Atividades concluídas")}</div>`
  +(wn?`<p class="note wst">🌐 Imagens obtidas: ${wb} de ${wn}</p>`:"")
  +(S.mx.length?`<div class="stats s${Math.min(4,S.mx.length)} mxst">${S.mx.slice(0,4).map(m=>`<div data-a="mxop" data-i="${m.id}"><b>${mxPct(m)}<small>%</small></b><span>Matriz ${esc(m.n)}</span></div>`).join("")}</div>`:"");
 }

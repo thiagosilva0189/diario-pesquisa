@@ -35,7 +35,7 @@ function repData(a,b){
    st(g.id,gh,gt,[g.nv],nvRep(NVG),()=>"checklist","Gênero novo","p");   // [v2.5]
    g.spp.forEach(s=>{const nm=fullSp(g,s),lh=spH(g,s,1)+" · "+esc(f.n),lt=nm+(auth(s)?" "+auth(s):"")+" ("+f.n+")",K=s.id;
     st(K,lh,lt,[s.nv],nvRep(NVS),()=>"checklist","Espécie nova","p");     // [v2.5]
-    st(K,lh,lt,s.parts,STEPS,p=>p.n,"Peças","p",isB);
+    st(K,lh,lt,s.parts,S.stg.map(stT),p=>p.n,"Peças","p",isB);   // [v2.10] etapas escolhidas
     st(K,lh,lt,s.hab,[["x","x","fotografado"]],p=>p.n,"Habitus","h",isB);
     st(K,lh,lt,s.me,STEPS_ME,p=>p.n,s.tp===IMG?"Estruturas nas imagens":"Morfologia externa","p",isB);   // [v2.3]
     // [v2.8] imagens obtidas da internet (peças, estruturas e habitus), num item à parte
@@ -64,7 +64,7 @@ function undData(){const G=[],add=(lh,lab,r)=>{if(r.length)G.push({lh,lab,r})};
  tkU("Atividades gerais",S.ge);
  S.f.forEach(f=>{tkU(esc(f.n),f);f.grp.forEach(x=>tkU(esc(grl(x))+" · "+esc(f.n),x));
   f.g.forEach(g=>{tkU(gl(g)+" · "+esc(f.n),g);g.spp.forEach(s=>{const lh=spH(g,s,1)+" · "+esc(f.n);tkU(lh,s);
-   stU(lh,s.parts,STEPS,p=>p.n,"Peças");stU(lh,s.hab,[["x","x","fotografado"]],p=>p.n,"Habitus");stU(lh,s.me,STEPS_ME,p=>p.n,"Morfologia externa");
+   stU(lh,s.parts,S.stg.map(stT),p=>p.n,"Peças");stU(lh,s.hab,[["x","x","fotografado"]],p=>p.n,"Habitus");stU(lh,s.me,STEPS_ME,p=>p.n,"Morfologia externa");
    stU(lh,s.ty.L,TYST,r=>tyK(s,r),"Material-tipo");stU(lh,[s.mol],MOLR,()=>"Amostra","Molecular");stU(lh,s.mol.ms,MOLST,m=>m.m,"Molecular")})})});
  S.ag.forEach(e=>{if(e.s===STAT[2]&&!isDate(e.dc))add("Agenda","Atividade da agenda",[rf(e,"dc","Agenda: "+e.t)])});
  return G}

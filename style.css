@@ -1176,3 +1176,36 @@ body:has(.sqbar) #fab{display:none}   /* sem o botão + enquanto muda de lugar *
 /* dica nas caixinhas das seções (Editar espécie / Editar gênero) */
 .sheet label.ck small.ckh,.ckh{display:block;margin-top:1px;font:600 11px/1.3 var(--mono);color:var(--ambt);letter-spacing:0}
 .sheet label.ck input:checked+span .ckh::after{content:" → ligada aqui";color:var(--acc2)}   /* marcada: vale só aqui */
+
+/* =====================================================================
+   [v2.10] ETAPAS DA DISSECÇÃO CONFIGURÁVEIS: lista em Configurações, tabela
+   de peças com muitas colunas, 📍 posição específica, peça de asa e
+   lâminas permanentes ou só temporárias
+   ===================================================================== */
+/* Configurações › Etapas da dissecção */
+.stgl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stgr{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-top:1px dashed var(--line);min-height:52px;background:var(--card)}
+.stgr:first-child{border-top:0}
+.stgs{flex:none;min-width:30px;height:26px;padding:0 4px;border-radius:7px;display:grid;place-items:center;font:700 11px/1 var(--mono);background:var(--ambb);color:var(--ambt)}
+.stgr.off .stgs{background:var(--grayb);color:var(--mut)}
+.stgn{flex:1;min-width:0;border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:var(--ink)}
+.stgn b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.stgn small{display:block;font-size:11.5px;line-height:1.3;color:var(--mut);margin-top:1px}
+.stgr.off .stgn b{color:var(--mut)}
+.stgud{flex:none;display:flex;flex-direction:column;gap:2px}
+.stgud button{width:28px;height:20px;border:0;border-radius:6px;background:var(--card2);color:var(--mut);font-size:10px;padding:0;display:grid;place-items:center}
+.stgud button:active{background:var(--accb);color:var(--acc)}
+.sw.stgsw{flex:none;padding:0;border:0;gap:0}
+/* tabela de peças com muitas colunas (mais de 5 etapas): colunas mais estreitas e sem a coluna ✕ */
+.ptbw{--tcw:31px}
+@media (max-width:420px){.ptbw{--tcw:28px}.ptbw .tc{width:24px;height:24px;border-radius:6px}.ptbw .pg.note{font-size:10.5px;letter-spacing:0}}
+/* 📍 posição específica, peça de asa */
+.petag{font-style:normal;font-size:11px;vertical-align:1px}
+.wgtag{font-style:normal;display:inline-block;font-size:10px;font-weight:700;line-height:1.6;color:var(--blue);background:var(--bluebg);border-radius:99px;padding:0 6px;vertical-align:1px}
+.ic.tpe{font-size:15px;opacity:.28;filter:grayscale(1)}
+.ic.tpe.on{opacity:1;filter:none;background:var(--ambb)}
+/* lâminas permanentes ou só temporárias */
+.chip.lmp{background:var(--acc);color:var(--onacc)}
+.chip.lmt{background:transparent;border:1px dashed var(--acc2);color:var(--acc)}
+.lmn{font-size:13px;line-height:1.4;color:var(--mut);background:var(--card2);border:1px dashed var(--line2);border-radius:11px;padding:8px 11px;margin:4px 0 8px}
+.lmn b{color:var(--ink)}

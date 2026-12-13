@@ -33,7 +33,7 @@ const nextOcc=e=>occ(e,today(),addD(today(),800)).find(d=>!e.dd.includes(d))||""
 function regItems(){const R={},W={},ad=(v,w,f,g,s,B)=>{if(!isDate(v))return;const k=v+"|"+(s||g).id,M=B||R;(M[k]=M[k]||{d:v,f,g,s,c:{}}).c[w]=(M[k].c[w]||0)+1};
  S.f.forEach(f=>f.g.forEach(g=>{NVG.forEach(it=>ad(g.nv[it.k],"gênero novo",f,g,null));
   g.spp.forEach(s=>{const a=(v,w)=>ad(v,w,f,g,s),b=v=>{if(S.cfg.regw)ad(v,"imagens",f,g,s,W)};
-  s.parts.forEach(p=>STEPS.forEach(x=>{if(p.w&&x[0]==="f")b(p.f);else if(isB(p,x[0]))a(p[x[0]],"peças")}));s.hab.forEach(h=>{if(h.w)b(h.x);else a(h.x,"habitus")});s.me.forEach(p=>STEPS_ME.forEach(x=>{if(p.w&&x[0]==="f")b(p.f);else a(p[x[0]],"morfologia externa")}));
+  s.parts.forEach(p=>S.stg.forEach(x=>{if(p.w&&WEB.includes(x.k))b(p[x.k]);else if(isB(p,x.k))a(p[x.k],"peças")}));/* [v2.10] etapas escolhidas */s.hab.forEach(h=>{if(h.w)b(h.x);else a(h.x,"habitus")});s.me.forEach(p=>STEPS_ME.forEach(x=>{if(p.w&&x[0]==="f")b(p.f);else a(p[x[0]],"morfologia externa")}));
   MOLA.forEach(x=>a(s.mol[x[0]],"molecular"));s.mol.ms.forEach(m=>MOLST.forEach(x=>a(m[x[0]],"molecular")));s.ty.L.forEach(r=>TYST.forEach(x=>a(r[x[0]],"material-tipo")));
   NVS.forEach(it=>a(s.nv[it.k],"espécie nova"))})}));
  return Object.values(R).map(r=>({d:r.d,t:"✓ "+(r.s?abbr(r.g,r.s.n):"Gênero "+r.g.n)+" — "+Object.keys(r.c).map(k=>k+" "+r.c[k]).join(" · "),col:"gray",k:"r",dn:1,sub:"Etapas concluídas · "+esc(r.g.n)+" · "+esc(r.f.n),x:{f:r.f,g:r.g,s:r.s}}))
@@ -44,8 +44,8 @@ function regItems(){const R={},W={},ad=(v,w,f,g,s,B)=>{if(!isDate(v))return;cons
 function agItems(lo,hi){ // tudo que tem data: atividades do app, prazos de preparação, contagens e atividades da agenda
  const L=[],td=today();lo=lo||addD(td,-400);hi=hi||addD(td,550);
  allT().forEach(x=>{const dn=x.t.s===STAT[2],d=dn&&x.t.dc?x.t.dc:x.t.d;if(d)L.push({d,t:x.t.t,col:dn?"gray":(x.t.p?pc(x.t.p):"blue"),k:"t",sub:where(x)+(dn&&x.t.d&&x.t.d!==d?" · prazo era "+fmt(x.t.d):""),dn,x,xi:x.t.xi,av:x.t.av})});   // [v2.3] concluída aparece (com ✓) no dia em que foi feita
- // [v2.9] os três prazos da espécie (habitus, dissecção e lâminas, ilustração e fotos); x.z = etapa
- S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)===DAD)return;STG.forEach(k=>{const z=s.pz[k];if(!z.d||!stOn(s,k))return;const dn=!stPend(s,k);L.push({d:z.d,t:stName(s,k)+" — "+abbr(g,s.n),col:dn?"gray":"orange",k:"p",sub:esc(g.n)+" · "+esc(f.n)+(z.fx&&!dn?" · prazo flexível":""),dn,x:{f,g,s,z:k}})})})));
+ // [v2.9] os prazos da espécie; x.z = etapa · [v2.10] um prazo por etapa
+ S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)===DAD)return;pzKeys(s).forEach(k=>{const z=pzG(s,k);if(!z.d)return;const dn=!stPend(s,k);L.push({d:z.d,t:stName(s,k)+" — "+abbr(g,s.n),col:dn?"gray":"orange",k:"p",sub:esc(g.n)+" · "+esc(f.n)+(z.fx&&!dn?" · prazo flexível":""),dn,x:{f,g,s,z:k}})})})));
  S.cd.forEach(c=>L.push({d:c.d,h:c.h,t:"⏳ "+c.n,col:"purple",k:"c",sub:"Contagem regressiva",x:c}));
  S.ag.forEach(e=>{const sub=(e.gk?"Google Agenda"+(e.gc?" · "+esc(e.gc):""):"Agenda")+(e.p?" · prioridade "+e.p.toLowerCase():"")+(e.pn?" · no Painel":""),b={h:e.h,t:e.t,k:"a",x:e,xi:e.xi,av:e.av};
   if(e.rp&&e.rp.f&&e.d)occ(e,lo,hi).forEach(oc=>{const dn=e.dd.includes(oc);L.push(Object.assign({},b,{d:oc,oc,col:dn?"gray":e.col,sub:sub+" · repete "+rptL(e.rp),dn}))});   // [v2.4] cada dia da repetição

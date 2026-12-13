@@ -219,9 +219,23 @@
 //       numa espécie (Editar espécie › Seções desta espécie), com o aviso
 //       "desligada nas Configurações" / "no gênero".
 //
+// v2.10 (11/12) ETAPAS DA DISSECÇÃO CONFIGURÁVEIS (Configurações › Etapas da
+//       dissecção): modo Enxuto (D L I F, como antes), Completo (lâmina
+//       temporária, registro na posição específica, nova posição, lâmina
+//       permanente, montagem das asas e registro) ou do seu jeito (ligar,
+//       desligar, ▲▼ para a ordem, renomear, prazo junto com a etapa anterior
+//       e etapas novas). Cada etapa ligada é uma coluna na tabela de peças, um
+//       PRAZO NA ESPÉCIE e uma FILA NA BANCADA. LÂMINAS PERMANENTES OU SÓ
+//       TEMPORÁRIAS em cada espécie (automático: só material de empréstimo →
+//       só temporárias). Peça com 📍 (registro em posição específica) e peça de
+//       asa, na janela da peça; 📍 também no modelo (Modelos). Tabela com mais
+//       de 5 colunas: sem a coluna ✕ (excluir fica na janela da peça). O prazo
+//       da morfologia externa ganhou chave própria (me). Mudar de modo leva o
+//       que já foi marcado (L → LT/LP, I ou F → R) e os prazos.
+//
 // Obs.: manifest.webmanifest (v1.1, cores atualizadas na v2.0) não aceita
 // comentários, por isso não tem etiquetas.
 // =====================================================================
 
 // [v1.10] número da versão (aparece em "Sobre o app")
-const VERSAO="2.9.3";   // mude aqui quando atualizar o app
+const VERSAO="2.10";   // mude aqui quando atualizar o app

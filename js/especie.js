@@ -61,6 +61,31 @@ const extT=s=>s.tp===ME||s.tp===IMG;
 const secDef=(s,k)=>k==="dp"?!extT(s)||s.parts.length>0:k==="me"?extT(s)||s.me.length>0:true;
 const secShown=(s,k)=>secOn(s,k)&&(secDef(s,k)||!!(s.shw&&s.shw[k]));
 
+// ===== ETAPAS DA DISSECÇÃO NA ESPÉCIE [v2.10] =====
+// (a lista das etapas e os modos Enxuto/Completo ficam no dados.js; a tela para escolher, em Configurações)
+// LÂMINAS DA ESPÉCIE: s.lm = "" automático · "p" permanentes · "t" só temporárias. No automático, com a opção
+// "Lâminas pelo material" ligada, a espécie que só tem material de empréstimo fica só com lâminas temporárias
+const lmAuto=s=>!(S.cfg.lmat&&s&&s.lo&&s.lo.length&&s.lo.every(l=>l.o==="e"));
+const isPerm=s=>s.lm==="p"?true:s.lm==="t"?false:lmAuto(s);
+const lmMat=()=>S.stg.some(x=>x.on&&(x.tl||x.sc==="pt"));    // o tipo de lâmina muda alguma coisa nas etapas ligadas?
+const asOn=()=>S.stg.some(x=>x.on&&x.k==="as");
+const lamChip=(s,full)=>!lmMat()||!secShown(s,"dp")?"":isPerm(s)?(full?'<span class="chip lmp">Lâminas permanentes</span>':""):'<span class="chip lmt">Só lâminas temporárias</span>';
+// a etapa x vale para a peça p? (perm = espécie com lâminas permanentes) · imagem obtida 🌐: só os registros
+function stAp(x,p,perm){if(!x)return false;if(p.w)return!!x.rg;if(x.tl==="p"&&!perm||x.tl==="t"&&perm)return false;
+ if(x.lam&&p.wg&&asOn())return false;   // peça de asa: Montagem das asas no lugar da lâmina
+ return x.sc==="wg"?!!p.wg:x.sc==="pe"?!!p.pe:x.sc==="pt"?(perm?!!p.pe:true):true}
+// colunas da tabela de peças: etapas ligadas que valem para o tipo de lâmina e para alguma peça da espécie
+// (sem peças ainda: as que valem para todas as peças)
+function stCols(s,perm){if(perm===undefined)perm=isPerm(s);const L=S.stg.filter(x=>x.on&&!(x.tl==="p"&&!perm)&&!(x.tl==="t"&&perm));
+ return s.parts&&s.parts.length?L.filter(x=>s.parts.some(p=>stAp(x,p,perm))):L.filter(x=>x.sc==="a"||x.sc==="pt")}
+// [feitas, que valem] nas peças (b = só as etapas de bancada: sem a obtenção de imagens 🌐)
+function cntP(s,b){const perm=isPerm(s),C=stCols(s,perm);let d=0,n=0;
+ s.parts.forEach(p=>C.forEach(x=>{if(!stAp(x,p,perm)||b&&!isB(p,x.k))return;const v=p[x.k];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]}
+const sumP=s=>{const[d,n]=cntP(s);return n?d+"/"+n+" feitas":s.parts.length?"nada a fazer":"vazio"};
+// peça nova: já vem com 📍 se estiver marcada no modelo, e como peça de asa se o nome começar por "Asa"
+const pDef=n=>{const o={};if(S.tpl.pe&&S.tpl.pe.includes(n))o.pe=1;if(/^asas?\b/i.test(n))o.wg=1;return o};
+const PEI='<i class="petag" title="Registro em posição específica">📍</i>',WGI='<i class="wgtag" title="Peça de asa">asa</i>';
+
 // ===== TELA DA ESPÉCIE (seções retráteis) =====
 // [v1.8] chips da espécie: situação e prioridade · resumo da espécie fechada: material e dissecção [v1.2], prazo [v1.5]
 // [v2.5] atos nomenclaturais e material próprio/de empréstimo no lugar do antigo "material disponível"
@@ -69,7 +94,7 @@ const secShown=(s,k)=>secOn(s,k)&&(secDef(s,k)||!!(s.shw&&s.shw[k]));
 // [v2.8] material indisponível no lugar da etiqueta do acesso ao material
 const spSt=(g,s)=>{const st=spStt(g,s),p=spPri(g,s);return`<span class="chip ${gc(st)}">${esc(st)}</span>${p?`<span class="chip ${pc(p)}">Prioridade ${esc(p.toLowerCase())}</span>`:""}${isMI(s)?`<span class="chip mi" title="${esc(miTxt(s))}">Material indisponível</span>`:""}`};
 // [v2.9] dos três prazos, o mais próximo (com a etapa) e quantos mais há
-const spChips=(g,s)=>{const dd=spStt(g,s)===DAD,O=dd?[]:stOpen(s);return`${spSt(g,s)}${atChips(s)}${loChips(s)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`}${O.length?stChip(s,O[0],stShort(s,O[0]).replace(/^./,c=>c.toUpperCase()))+(O.length>1?`<span class="chip">+${O.length-1} ${O.length>2?"prazos":"prazo"}</span>`:""):""}`};   // [v2.8] ↔ = prazo flexível
+const spChips=(g,s)=>{const dd=spStt(g,s)===DAD,O=dd?[]:stOpen(s);return`${spSt(g,s)}${atChips(s)}${loChips(s)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`+lamChip(s)}${O.length?stChip(s,O[0],stShort(s,O[0]).replace(/^./,c=>c.toUpperCase()))+(O.length>1?`<span class="chip">+${O.length-1} ${O.length>2?"prazos":"prazo"}</span>`:""):""}`};   // [v2.8] ↔ = prazo flexível
 // [v1.2] espécie: material, dissecção completa/parcial, peças (D L I F), + Completa ♂/♀ e habitus
 // [v1.5] prazo da preparação · [v1.6] passa a abrir como aba dentro do gênero · [v1.8] situação e prioridade · [v2.1] diário de notas
 // [v2.3] tipo de estudo (dissecção ou só morfologia externa), peças em subitens e seção Morfologia externa
@@ -77,12 +102,15 @@ const spChips=(g,s)=>{const dd=spStt(g,s)===DAD,O=dd?[]:stOpen(s);return`${spSt(
 // a = ação da caixinha, d = ação de remover, leg = legenda das colunas · [v2.4] caixinha de 3 estados (tcB)
 // [v2.8] imagem da internet (linha com w): D e L não se aplicam (–) e F vira "imagem obtida" (caixinha de globo);
 //        o nome é um botão que abre a janela da linha (nome, origem da imagem, exemplar-tipo e fonte)
-function pTab(L,ST,a,d,leg,key){
- const cols=`grid-template-columns:minmax(0,1fr) repeat(${ST.length},var(--tcw)) var(--tcx)`,allW=L.length>0&&L.every(p=>p.w);let last="";   // [v2.7] cabe em tela estreita
- let h=`<div class="card"><div class="pg note" style="${cols}"><span></span>${ST.map(x=>`<span style="text-align:center">${allW&&x[0]==="f"?"🌐":x[1]}</span>`).join("")}<span></span></div>`;
+// [v2.10] ap(p,k) = a etapa k vale na linha p? (senão: –) · noX = sem a coluna ✕ (tabela com muitas colunas: excluir
+//         fica na janela da linha, tocando no nome) · peças: 📍 posição específica e "asa"
+function pTab(L,ST,a,d,leg,key,ap,noX){
+ const cols=`grid-template-columns:minmax(0,1fr) repeat(${ST.length},var(--tcw))${noX?"":" var(--tcx)"}`,allW=L.length>0&&L.every(p=>p.w);let last="";   // [v2.7] cabe em tela estreita
+ const wk=k=>ap?WEB.includes(k):k==="f";   // [v2.10] a etapa que, na imagem obtida, é a própria obtenção (caixinha 🌐)
+ let h=`<div class="card${ST.length>5?" ptbw":""}"><div class="pg note" style="${cols}"><span></span>${ST.map(x=>`<span style="text-align:center">${allW&&wk(x[0])?"🌐":x[1]}</span>`).join("")}${noX?"":"<span></span>"}</div>`;
  L.forEach((p,i)=>{const[g,sb]=pSplit(p.n);if(g&&g!==last)h+=`<div class="pg pgh">${esc(g)}</div>`;last=g;
-  h+=`<div class="pg${g?" psub":""}${p.w&&!allW?" wrow":""}" style="${cols}"><button class="pnm" data-a="rwe" data-i="${key}|${i}">${esc(g?sb:p.n)}${p.t?` <i class="ttag">${esc(p.t)}</i>`:""}${p.w&&!allW?' <i class="wtag" title="imagem obtida">🌐</i>':""}</button>`
-  +ST.map(x=>p.w&&(x[0]==="d"||x[0]==="l")?`<span class="tc nap" title="não se aplica: imagem obtida">–</span>`:tcB(a,i,x[0],p[x[0]],p.w&&x[0]==="f"?"Imagem obtida":x[2],p.w&&x[0]==="f")).join("")+`<button class="ic" data-a="${d}" data-i="${i}">✕</button></div>`});
+  h+=`<div class="pg${g?" psub":""}${p.w&&!allW?" wrow":""}" style="${cols}"><button class="pnm" data-a="rwe" data-i="${key}|${i}">${esc(g?sb:p.n)}${key==="parts"&&p.pe&&!p.w?" "+PEI:""}${key==="parts"&&p.wg&&!p.w&&asOn()?" "+WGI:""}${p.t?` <i class="ttag">${esc(p.t)}</i>`:""}${p.w&&!allW?' <i class="wtag" title="imagem obtida">🌐</i>':""}</button>`
+  +ST.map(x=>(ap?!ap(p,x[0]):p.w&&(x[0]==="d"||x[0]==="l"))?`<span class="tc nap" title="não se aplica${p.w?": imagem obtida":" a esta peça"}">–</span>`:tcB(a,i,x[0],p[x[0]],p.w&&wk(x[0])?"Imagem obtida":x[2],p.w&&wk(x[0]))).join("")+(noX?"":`<button class="ic" data-a="${d}" data-i="${i}">✕</button>`)+`</div>`});
  return h+`<div class="note" style="padding:6px 10px">${leg}</div></div>`;
 }
 // [v2.4] SEÇÃO RETRÁTIL da espécie: cabeçalho com resumo; aberta/fechada fica guardado na própria espécie (s.op)
@@ -97,14 +125,14 @@ const naLeg=()=>S.cfg.na?" · 2º toque: não será realizada":"";
 function vSp(s,g){g=g||gen(V.f,V.g);const dd=spStt(g,s)===DAD;
  const isME=s.tp===ME,isI=s.tp===IMG,sug=S.cfg.sug,hp=s.parts.map(p=>p.n),hh=s.hab.map(x=>x.n),hm=s.me.map(x=>x.n),hk=s.mol.ms.map(m=>m.m);
  const fp=S.tpl.parts.filter(n=>!hp.includes(n)),fh=S.tpl.hab.filter(n=>!hh.includes(n)),fm=S.tpl.me.filter(n=>!hm.includes(n)),fk=S.tpl.mk.filter(n=>!hk.includes(n));
- let h=`<div>${spSt(g,s)}${atChips(s)}${loChips(s,1)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`}${dd?"":stOpen(s).map(k=>stChip(s,k,stShort(s,k).replace(/^./,c=>c.toUpperCase()))).join("")}${msChips(s)}${mxChips(s)}</div>${s.nt?`<p class="note">${esc(s.nt)}</p>`:""}${dd?"":prog(s)+fcLineS(s,g)}<div class="tools" style="margin-top:10px"><button class="sec" data-a="editSp">Editar / excluir espécie</button></div>`;
+ let h=`<div>${spSt(g,s)}${atChips(s)}${loChips(s,1)}${dd?"":`<span class="chip blue">${esc(tpChip(s.tp))}</span>`+lamChip(s,1)}${dd?"":stOpen(s).map(k=>stChip(s,k,stShort(s,k).replace(/^./,c=>c.toUpperCase()))).join("")}${msChips(s)}${mxChips(s)}</div>${s.nt?`<p class="note">${esc(s.nt)}</p>`:""}${dd?"":prog(s)+fcLineS(s,g)}<div class="tools" style="margin-top:10px"><button class="sec" data-a="editSp">Editar / excluir espécie</button></div>`;
  h+=accH(s,"at","Atos nomenclaturais",atSum(s),()=>atH(s));
  if(atHas(s,"spn")&&secOn(s,"at"))h+=accH(s,"nv","Checklist da espécie nova",nvSum(s),()=>nvH(s));
  h+=accH(s,"ty","Material-tipo",tySum(s),()=>tyH(s));
  h+=accH(s,"lo","Material",loSum(s),()=>loH(s));   // próprio e de empréstimo (o resumo mostra os dois)
  h+=accH(s,"di","Distribuição geográfica",esc(areas(s.dist).join("; "))||"não informada",()=>distH(s));
  h+=accH(s,"hb","Imagens de habitus",habSum(s),()=>habH(s,fh,sug));
- if(secShown(s,"dp"))h+=accH(s,"dp","Dissecção e preparação das peças",sumDN(s.parts,STEPS),()=>dpH(s,fp,sug,isME||isI));   // [v2.3] escondida na espécie só de morfologia externa · [v2.8] ou ligada à mão
+ if(secShown(s,"dp"))h+=accH(s,"dp","Dissecção e preparação das peças",sumP(s),()=>dpH(s,fp,sug,isME||isI));   // [v2.3] escondida na espécie só de morfologia externa · [v2.8] ou ligada à mão
  if(secShown(s,"me"))h+=accH(s,"me",isI?"Estruturas nas imagens":"Morfologia externa",sumDN(s.me,STEPS_ME),()=>meH(s,fm,sug,isME||isI));   // [v2.8] "Por imagens" e ligada à mão
  h+=accH(s,"mo","Dados moleculares",molSum(s),()=>molH(s,fk,sug));
  h+=accH(s,"ta","Atividades da espécie",pl(s.tasks.filter(t=>t.s!==STAT[2]).length+mxOpenN(s),"em aberto","em aberto"),()=>tasksH(s));
@@ -120,9 +148,13 @@ function habH(s,fh,sug){const W=s.hab.some(x=>x.w),aw=s.hab.length&&s.hab.every(
  +(sug&&fh.length?`<div>${fh.map(n=>chip("ah",n)).join("")}</div>`:"")+`<div class="r hbadd"><input class="addsub" data-hab="1" placeholder="+ posição (Enter) · várias: use vírgula"><button class="sec" data-a="rwn" data-i="hab">🌐 + Imagem obtida</button></div>`
  +(s.hab.length?`<div class="r" style="justify-content:space-between;align-items:flex-start"><span class="note" style="padding:4px 2px">Toque na caixinha quando ${aw?"obtiver a imagem":"fotografar"}${naLeg()}; no nome, para marcar o exemplar-tipo ou a origem.${W?" 🌐 = imagem obtida.":""}</span><button class="lnk rd" data-a="clr" data-i="hab">Limpar</button></div>`:"")}
 // [v1.2] dissecção: peças (D L I F), + Completa ♂/♀ · [v2.3] subitens · [v2.4] dentro da seção retrátil
-function dpH(s,fp,sug,isME){let h="";const W=s.parts.some(p=>p.w);
+// [v2.10] colunas = etapas escolhidas em Configurações que valem nesta espécie; – onde a etapa não vale para a peça
+function dpH(s,fp,sug,isME){let h="";const W=s.parts.some(p=>p.w),perm=isPerm(s),C=stCols(s,perm),ST=C.map(stT),pe=S.stg.some(x=>x.on&&(x.sc==="pe"||x.sc==="pt"));
  if(s.tp==="Parcial")h+=`<div class="note">Dissecção parcial: adicione só as peças que vai retirar.</div>`;
- if(s.parts.length)h+=pTab(s.parts,STEPS,"pt","dp","D dissecada · L lâmina montada · I ilustrada · F fotografada"+(W?" · 🌐 imagem obtida (D e L não se aplicam)":"")+naLeg(),"parts");
+ if(lmMat()&&!perm)h+=`<div class="lmn"><b>Só lâminas temporárias</b>${s.lm?"":" (material de empréstimo)"}: sem lâmina permanente.${pe?" As peças com 📍 são registradas numa posição específica e depois vão para a posição mais adequada.":""} Para mudar: Editar espécie › Lâminas.</div>`;
+ if(!S.stg.some(x=>x.on))h+=`<div class="note">Nenhuma etapa da dissecção ligada (Mais › Configurações › Etapas da dissecção).</div>`;
+ const leg=C.map(x=>x.s+" "+x.v).join(" · ")+(W?" · 🌐 imagem obtida (só os registros valem)":"")+(C.some(x=>x.sc==="pe"||x.sc==="pt"&&perm)?" · 📍 registro em posição específica":"")+(s.parts.some(p=>!p.w&&C.some(x=>!stAp(x,p,perm)))?" · – não se aplica à peça":"")+naLeg()+(pe||asOn()||ST.length>5?" · toque no nome: "+[pe?"📍":"",asOn()?"asa":"",ST.length>5?"excluir":""].filter(Boolean).join(", "):"");
+ if(s.parts.length&&C.length)h+=pTab(s.parts,ST,"pt","dp",leg,"parts",(p,k)=>stAp(C.find(x=>x.k===k),p,perm),ST.length>5);
  // [v2.8] os botões aparecem sempre que a seção aparece (ela pode ser ligada à mão numa espécie de morfologia externa) e "+ Da internet"
  h+=`<div class="tools" style="margin-top:8px;flex-wrap:wrap"><button class="sec" data-a="apall" data-i="M">+ Completa ♂</button><button class="sec" data-a="apall" data-i="F">+ Completa ♀</button><button class="sec" data-a="rwn" data-i="parts">🌐 + Imagem obtida</button>${s.parts.length?'<button class="lnk rd" data-a="clr" data-i="parts">Limpar tabela</button>':""}</div>`;
  if(sug&&fp.length)h+=`<div>${fp.map(n=>chip("ap",n)).join("")}</div>`;
@@ -145,12 +177,16 @@ function rowForm(s,key,x,nv){const L=s[key],hb=key==="hab",old=x.n;
   {k:"w",l:"Origem da imagem",t:"pick",o:[["","Fotografada por mim"],["1","🌐 Imagem obtida"]]},
   {k:"t",l:"Exemplar",t:"pick",o:[["","Não tipo"]].concat(EXT.map(e=>[e,e]))},
   {k:"src",l:"Fonte (endereço do site ou referência)",vis:v=>!!v.w},
+  // [v2.10] peça: registro em posição específica (📍) e peça de asa (só quando há etapas que usam isso)
+  ...(key==="parts"&&S.stg.some(y=>y.on&&(y.sc==="pe"||y.sc==="pt"))?[{k:"pe",l:"📍 Registrar em posição específica: vai primeiro para uma lâmina temporária, é registrada nessa posição e depois segue para a posição definitiva",t:"chk",vis:v=>!v.w}]:[]),
+  ...(key==="parts"&&asOn()?[{k:"wg",l:"Peça de asa: usa a etapa “Montagem das asas” no lugar da lâmina",t:"chk",vis:v=>!v.w}]:[]),
   {k:"wn",t:"note",l:"<b>Imagem obtida</b>: de artigos, da internet, enviada por outra pessoa... qualquer fonte que não exigiu trabalho de laboratório. Fica fora da fila de bancada, do ritmo e da produção, e no calendário aparece à parte, com 🌐."+(hb?"":" D e L não se aplicam; I continua sendo trabalho seu (ilustrar a partir da imagem)."),vis:v=>!!v.w}],
-  {n:x.n,w:x.w?"1":"",t:x.t||"",src:x.src||""},
+  {n:x.n,w:x.w?"1":"",t:x.t||"",src:x.src||"",pe:x.pe?"1":"",wg:x.wg?"1":""},
   v=>{const N=nv?splitN(v.n).map(n=>hb?n:pNorm(n)).filter(Boolean):[hb?v.n.trim():pNorm(v.n)],n=N[0];if(!n)return toast("Informe o nome");
    if(v.w){x.w=1;if(v.src)x.src=v.src;else delete x.src}else{delete x.w;delete x.src}
    if(v.t)x.t=v.t;else delete x.t;
-   if(nv){N.forEach(nm=>{const y=Object.assign({},x,{n:nm});if(hb)L.push(y);else Object.assign(pAdd(L,nm),y)});if(N.length>1)toast(N.length+" linhas acrescentadas")}
+   if("pe" in v){if(v.pe)x.pe=1;else delete x.pe}if("wg" in v){if(v.wg)x.wg=1;else delete x.wg}   // [v2.10]
+   if(nv){N.forEach(nm=>{const y=Object.assign(key==="parts"&&!x.w?pDef(nm):{},x,{n:nm});if(hb)L.push(y);else Object.assign(pAdd(L,nm),y)});if(N.length>1)toast(N.length+" linhas acrescentadas")}
    else if(n!==old){x.n=n;const k=RWK[key][1];S.pr.forEach(P=>P.F.forEach(F=>{if(F.s===s.id&&F.k===k&&F.o===old)F.o=n}))}   // renomear mantém a ligação com as figuras das pranchas
    done()},
   nv?null:()=>rm(hb?"Posição de habitus removida":"Linha removida",()=>{const i=L.indexOf(x);if(i>=0)L.splice(i,1)}))}
@@ -210,33 +246,42 @@ const mkForm=()=>[{k:"m",l:"Marcador",t:"sel",o:S.tpl.mk.concat([OUTRO])},{k:"mo
 // ===== PRAZO DA PREPARAÇÃO E FORMULÁRIO DA ESPÉCIE =====
 // [v1.5] a preparação da espécie ainda tem peça ou habitus pendente?
 // [v2.3] inclui morfologia externa · [v2.7] só as seções mostradas nesta espécie
-const prepPend=s=>{const P=secOn(s,"dp")?s.parts:[],H=secOn(s,"hb")?s.hab:[],M=secOn(s,"me")?s.me||[]:[];return!(P.length+H.length+M.length)||P.some(p=>STEPS.some(x=>!(p.w&&(x[0]==="d"||x[0]==="l"))&&!p[x[0]]))||M.some(p=>STEPS_ME.some(x=>!p[x[0]]))||H.some(h=>!h.x)};
+// [v2.10] só as etapas que valem em cada peça
+const prepPend=s=>{const P=secOn(s,"dp")?s.parts:[],H=secOn(s,"hb")?s.hab:[],M=secOn(s,"me")?s.me||[]:[],perm=isPerm(s),C=stCols(s,perm);return!(P.length+H.length+M.length)||P.some(p=>C.some(x=>stAp(x,p,perm)&&!p[x.k]))||M.some(p=>STEPS_ME.some(x=>!p[x[0]]))||H.some(h=>!h.x)};
 // [v2.9] TRÊS PRAZOS DA ESPÉCIE, um para cada etapa (no lugar do prazo único da preparação, v1.5–v2.8):
 //        h = fotografia de habitus (costuma juntar várias espécies no mesmo dia, com o equipamento montado),
 //        d = dissecção e montagem das lâminas (em geral uma espécie por dia) e
 //        i = ilustração e fotografia das lâminas (nas espécies sem dissecção: exame, ilustração e fotos das estruturas)
-const STG=["h","d","i"];
-// a etapa existe nesta espécie? (segue as seções mostradas: habitus, dissecção, morfologia externa)
-const stOn=(s,k)=>k==="h"?secShown(s,"hb"):k==="d"?secShown(s,"dp"):secShown(s,"dp")||secShown(s,"me");
+// [v2.10] UM PRAZO POR ETAPA: h = fotografia de habitus · cada etapa da dissecção que vale na espécie (pelo código da
+//         etapa; a etapa com "prazo junto" entra no prazo da anterior) · me = morfologia externa ou estruturas nas
+//         imagens (antes dividia a chave "i"). pzG(s,k) = o prazo (cria se ainda não existe)
+const pzG=(s,k,w)=>{const z=s.pz&&s.pz[k];if(z||!w)return z||{d:"",fx:0};s.pz=s.pz||{};return s.pz[k]={d:"",fx:0}};   // w = para gravar
+// grupos de prazo das etapas: [[dona do prazo, etapas com o prazo junto...], ...]
+function pzGrps(C){const R=[];C.forEach((x,i)=>{if(i&&x.jp)R[R.length-1].push(x);else R.push([x])});return R}
+// prazos que existem nesta espécie (seguem as seções mostradas: habitus, dissecção, morfologia externa)
+function pzKeys(s){const L=[];if(secShown(s,"hb"))L.push("h");if(secShown(s,"dp"))pzGrps(stCols(s)).forEach(G=>L.push(G[0].k));if(secShown(s,"me"))L.push("me");return L}
+const stOn=(s,k)=>pzKeys(s).includes(k);
+const stGrp=(s,k)=>pzGrps(stCols(s)).find(G=>G[0].k===k)||[];
+const grpNm=G=>G.map((x,i)=>i?x.n.toLowerCase():x.n).join(" e ");
 // nome da etapa (completo e curto)
-const stName=(s,k)=>k==="h"?(s.hab.length&&s.hab.every(x=>x.w)?"Imagens de habitus":"Fotografia de habitus"):k==="d"?"Dissecção e lâminas":secShown(s,"dp")?"Ilustração e fotos das lâminas":s.tp===IMG?"Estruturas nas imagens":"Morfologia externa (exame, ilustração e fotos)";
-const stShort=(s,k)=>k==="h"?"habitus":k==="d"?"dissecção":secShown(s,"dp")?"ilustração":s.tp===IMG?"estruturas":"morfologia externa";
+const stName=(s,k)=>k==="h"?(s.hab.length&&s.hab.every(x=>x.w)?"Imagens de habitus":"Fotografia de habitus"):k==="me"?(s.tp===IMG?"Estruturas nas imagens":"Morfologia externa (exame, ilustração e fotos)"):grpNm(stGrp(s,k))||k;
+const stShort=(s,k)=>k==="h"?"habitus":k==="me"?(s.tp===IMG?"estruturas":"morfologia externa"):grpNm(stGrp(s,k)).toLowerCase()||k;
 // ainda falta algo nesta etapa? (tabela vazia também conta como "falta")
 const stPend=(s,k)=>{if(k==="h")return!s.hab.length||s.hab.some(x=>!x.x);
- if(k==="d")return!s.parts.length||s.parts.some(p=>!p.w&&(!p.d||!p.l));
- const P=secShown(s,"dp"),M=secShown(s,"me");return(P&&(!s.parts.length||s.parts.some(p=>!p.i||!p.f)))||(M&&(!s.me.length||s.me.some(p=>!p.e||!p.i||!p.f)))};
+ if(k==="me")return!s.me.length||s.me.some(p=>!p.e||!p.i||!p.f);
+ if(!s.parts.length)return true;const perm=isPerm(s),G=stGrp(s,k);return s.parts.some(p=>G.some(x=>stAp(x,p,perm)&&!p[x.k]))};
 // prazos que ainda valem (etapa existe, tem data e falta algo), do mais cedo ao mais tarde
-const stOpen=s=>STG.filter(k=>s.pz&&s.pz[k].d&&stOn(s,k)&&stPend(s,k)).sort((a,b)=>s.pz[a].d.localeCompare(s.pz[b].d));
-const stFinal=s=>{const L=stOpen(s);return L.length?s.pz[L[L.length-1]].d:""};   // o último (para a previsão da bancada)
+const stOpen=s=>pzKeys(s).filter(k=>pzG(s,k).d&&stPend(s,k)).sort((a,b)=>pzG(s,a).d.localeCompare(pzG(s,b).d));
+const stFinal=s=>{const L=stOpen(s);return L.length?pzG(s,L[L.length-1]).d:""};   // o último (para a previsão da bancada)
 // etiqueta de um prazo (lab = nome da etapa na frente da data)
-const stChip=(s,k,lab)=>{const z=s.pz[k];return`<span class="chip ${z.d<today()?"red":"blue"}">📅 ${lab?esc(lab)+" ":""}${fmtS(z.d)}${z.fx?" ↔":""}</span>`};
+const stChip=(s,k,lab)=>{const z=pzG(s,k);return`<span class="chip ${z.d<today()?"red":"blue"}">📅 ${lab?esc(lab)+" ":""}${fmtS(z.d)}${z.fx?" ↔":""}</span>`};
 // [v2.8] O QUE AINDA FALTA na espécie (atividades, matrizes e etapas, as mesmas que contam no andamento):
 //        com alguma pendência, a espécie não pode ser marcada como Concluído
 function pendSp(s){const R=[],T=s.tasks.filter(t=>t.s!==STAT[2]).map(t=>"“"+t.t+"”");
  if(typeof mxOf==="function")mxOf(s).forEach(({m,t})=>{const[a,b]=mxDone(m,t);if(b&&a<b)T.push("matriz “"+m.n+"” ("+a+"/"+b+")")});
  if(T.length)R.push(pl(T.length,"atividade em aberto","atividades em aberto")+": "+T.join("; "));
  const C=[];let n=0;const q=(r,nm)=>{const k=r[1]-r[0];if(k>0){C.push(nm+" "+k);n+=k}};
- if(secOn(s,"dp"))q(cntDN(s.parts,STEPS),"dissecção");if(secOn(s,"hb"))q(cntDN(s.hab,[["x"]]),"habitus");if(secOn(s,"me"))q(cntDN(s.me,STEPS_ME),s.tp===IMG?"estruturas":"morfologia externa");
+ if(secOn(s,"dp"))q(cntP(s),"dissecção");if(secOn(s,"hb"))q(cntDN(s.hab,[["x"]]),"habitus");if(secOn(s,"me"))q(cntDN(s.me,STEPS_ME),s.tp===IMG?"estruturas":"morfologia externa");
  if(s.mol&&secOn(s,"mo")&&(s.mol.ms.length||s.mol.a||s.mol.e)){let d=0,t=0;const ad=([a,b])=>{d+=a;t+=b};ad(cntDN([s.mol],MOLA));s.mol.ms.forEach(m=>ad(cntDN([m],m.g?[["l"]]:MOLST)));q([d,t],"molecular")}
  if(n)R.push(pl(n,"etapa pendente","etapas pendentes")+" ("+C.join(", ")+")");
  return R}
@@ -252,25 +297,36 @@ const sForm=(g,s)=>[{k:"n",l:"Nome da espécie (só o epíteto, ex.: punctatus; 
  {k:"st",l:"Situação",t:"sel",o:[IGS(g)].concat(GST)},
  {k:"p",l:"Prioridade",t:"pick",o:[["","Igual ao gênero"+(g.p&&g.st!==DAD?" ("+g.p.toLowerCase()+")":"")]].concat(PRIO.map((x,i)=>[x,x,PCOL[i]])),vis:v=>sttOf(g,v)!==DAD},
  {k:"tp",l:"Tipo de estudo",t:"sel",o:TPO.map(x=>x[1]),vis:v=>sttOf(g,v)!==DAD,on:el=>tpOn(el,s,g)},
- ...pzF(v=>sttOf(g,v)!==DAD),   // [v2.9] três prazos (habitus, dissecção e lâminas, ilustração e fotos)
+ // [v2.10] lâminas permanentes ou só temporárias (aparece quando as etapas ligadas dependem disso)
+ {k:"lm",l:"Lâminas",t:"pick",o:[["","Automático ("+(lmAuto(s)?"permanentes":"só temporárias")+")"],["p","Permanentes"],["t","Só temporárias"]],vis:v=>sttOf(g,v)!==DAD&&lmMat()&&(!("s_dp" in v)||!!v.s_dp)},
+ ...pzF(v=>sttOf(g,v)!==DAD,s),   // [v2.9] três prazos · [v2.10] um prazo por etapa (s: as etapas seguem as peças da espécie)
  {k:"secs",l:"Seções desta espécie",t:"cks",o:secCks(k=>secUp(s,k,g),secOnd(g),SECN),x:"As seções desligadas nas Configurações ou no gênero aparecem aqui para você ligar só nesta espécie. Material-tipo, material, distribuição, atividades e notas não se escondem por espécie. O material (próprio, de empréstimo ou indisponível) fica na seção Material."},   // [v2.9.3]
  {k:"nt",l:"Notas",t:"area"}];
-// [v2.9] CAMPOS DOS TRÊS PRAZOS (Editar espécie e janela "Prazos" da Sequência): data, ✕ e "↔ flexível" numa linha
+// [v2.9] CAMPOS DOS PRAZOS (Editar espécie e janela "Prazos" da Sequência): data, ✕ e "↔ flexível" numa linha
 //        ok(v) = mostrar os prazos? · s = espécie: sem as caixinhas de seções no formulário, as etapas seguem a espécie
-const pzOn=(v,k,s)=>{if(s&&!("s_hb" in v))return stOn(s,k);const H=v.s_hb,P=v.s_dp,M=v.s_me;/* [v2.9.3] a caixinha já diz se vale */return k==="h"?!!H:k==="d"?!!P:!!(P||M)};
-const pzLab=(v,k,s)=>{const tp=v.tp!==undefined?tpV(v.tp):s&&s.tp,P="s_dp" in v?!!v.s_dp:s?secShown(s,"dp"):true;
- return"Prazo · "+(k==="h"?(tp===IMG?"imagens de habitus":"fotografia de habitus"):k==="d"?"dissecção e lâminas":P?"ilustração e fotos das lâminas":tp===IMG?"estruturas nas imagens":"morfologia externa (exame, ilustração e fotos)")};
-const pzF=(ok,s)=>STG.map(k=>({k:"z"+k,fk:"f"+k,t:"dz",lf:v=>pzLab(v,k,s),vis:v=>(!ok||ok(v))&&pzOn(v,k,s)}));
-const pzVals=(s,o)=>{STG.forEach(k=>{o["z"+k]=s.pz[k].d;o["f"+k]=s.pz[k].fx?"1":""});return o};
-const pzSave=(s,v)=>STG.forEach(k=>{const z=s.pz[k],d=v["z"+k]||"";if(d!==z.d)delete z.sqo;z.d=d;z.fx=d&&v["f"+k]?1:0});
+// [v2.10] um campo para cada prazo possível; aparecem só os que valem com o que está escolhido na janela (seções,
+//         tipo de estudo e lâminas). pmV = a espécie fica com lâminas permanentes?
+const pmV=(v,s)=>{const m="lm" in v?v.lm:(s?s.lm:"");return m==="p"?true:m==="t"?false:lmAuto(s)};
+const pzOn=(v,k,s)=>{const sh=x=>("s_"+x) in v?!!v["s_"+x]:(s?secShown(s,x):true);   /* [v2.9.3] a caixinha já diz se vale */
+ if(k==="h")return sh("hb");if(k==="me")return sh("me");if(!sh("dp"))return false;
+ return pzGrps(stCols(s||{parts:[]},pmV(v,s))).some(G=>G[0].k===k)};
+const pzLab=(v,k,s)=>{const tp=v.tp!==undefined?tpV(v.tp):s&&s.tp;
+ if(k==="h")return"Prazo · "+(tp===IMG?"imagens de habitus":"fotografia de habitus");
+ if(k==="me")return"Prazo · "+(tp===IMG?"estruturas nas imagens":"morfologia externa (exame, ilustração e fotos)");
+ const G=pzGrps(stCols(s||{parts:[]},pmV(v,s))).find(G=>G[0].k===k);return"Prazo · "+(G?grpNm(G):(S.stg.find(x=>x.k===k)||{n:k}).n).toLowerCase()};
+const pzAll=()=>["h"].concat(S.stg.filter(x=>x.on).map(x=>x.k),["me"]);
+const pzF=(ok,s)=>pzAll().map(k=>({k:"z"+k,fk:"f"+k,t:"dz",lf:v=>pzLab(v,k,s),vis:v=>(!ok||ok(v))&&pzOn(v,k,s)}));
+const pzVals=(s,o)=>{pzAll().forEach(k=>{const z=pzG(s,k);o["z"+k]=z.d;o["f"+k]=z.fx?"1":""});return o};
+const pzSave=(s,v)=>pzAll().forEach(k=>{if(!(("z"+k) in v))return;const d=v["z"+k]||"";if(!d&&!(s.pz&&s.pz[k]))return;const z=pzG(s,k,1);if(d!==z.d)delete z.sqo;z.d=d;z.fx=d&&v["f"+k]?1:0});
 // [v2.8] trocar o tipo de estudo marca as seções que combinam com ele (dá para mudar antes de salvar)
 // [v2.9.3] só marca a seção que vale para a espécie (ligada nas Configurações/no gênero, ou ligada nela)
 function tpOn(el,s,g){const t=tpV(el.value),ext=t===ME||t===IMG,a=$('#modal [name="s_dp"]'),b=$('#modal [name="s_me"]'),ok=k=>!!(s&&s.son&&s.son[k])||(s?secUp(s,k,g):secG(g,k));
  if(a)a.checked=ok("dp")&&(!ext||!!(s&&s.parts.length));if(b)b.checked=ok("me")&&(ext||!!(s&&s.me.length))}
-const spVals=(g,s)=>{const o=pzVals(s,{n:s.n,un:s.un?"1":"",au:s.au,an:s.an,cb:s.cn?CBO[1]:CBO[0],tsp:s.tsp?"1":"",st:s.st||IGS(g),p:s.p||"",tp:tpL(s.tp),nt:s.nt});   // [v2.9] três prazos
+const spVals=(g,s)=>{const o=pzVals(s,{lm:s.lm||"",n:s.n,un:s.un?"1":"",au:s.au,an:s.an,cb:s.cn?CBO[1]:CBO[0],tsp:s.tsp?"1":"",st:s.st||IGS(g),p:s.p||"",tp:tpL(s.tp),nt:s.nt});   // [v2.9] três prazos
  SECS.forEach(([k])=>{o["s_"+k]=(k==="dp"||k==="me"?secShown(s,k):secOn(s,k))?"1":""});return o};   // [v2.9.3] como está valendo
-function spSave(g,s,v){Object.assign(s,{n:v.n,un:v.un||SPUN.test(v.n)?1:0,au:v.au,an:v.an,cn:v.cb===CBO[1]?1:0,st:v.st===IGS(g)?"":v.st,p:v.p||"",tp:tpV(v.tp),nt:v.nt});
- s.pz=s.pz||{h:{d:"",fx:0},d:{d:"",fx:0},i:{d:"",fx:0}};pzSave(s,v);   // [v2.9] três prazos
+function spSave(g,s,v){if("lm" in v)s.lm=v.lm||"";   // [v2.10]
+ Object.assign(s,{n:v.n,un:v.un||SPUN.test(v.n)?1:0,au:v.au,an:v.an,cn:v.cb===CBO[1]?1:0,st:v.st===IGS(g)?"":v.st,p:v.p||"",tp:tpV(v.tp),nt:v.nt});
+ s.pz=s.pz||{h:{d:"",fx:0},me:{d:"",fx:0}};pzSave(s,v);   // [v2.9] três prazos · [v2.10] um por etapa
  // [v2.8] espécie-tipo: só uma por gênero (marcar outra desmarca a anterior)
  if(v.tsp){if(!s.tsp&&g.spp.some(x=>x!==s&&x.tsp)){g.spp.forEach(x=>{if(x!==s)x.tsp=0});toast("A espécie-tipo agora é "+abbr(g,s.n))}s.tsp=1}else s.tsp=0;
  // [v2.7] seções desta espécie · [v2.8] dissecção e morfologia externa: guarda só o que foge do padrão do tipo de estudo
@@ -300,7 +356,7 @@ document.addEventListener("change",e=>{const el=e.target,c=el.dataset&&el.datase
 document.addEventListener("keydown",e=>{
  const el=e.target,v=el.value&&el.value.trim();if(e.key!=="Enter"||!v)return;
  // [v2.9] vários de uma vez: "Pronoto, Élitros; Pernas"
- const o=own(),N=splitN(v);if(!N.length)return;if(el.dataset.hab)N.forEach(n=>o.hab.push(Object.assign({n,x:0},imgW(o))));else if(el.dataset.me)N.forEach(n=>pAdd(o.me,pNorm(n),imgW(o)));else if(el.dataset.pa)N.forEach(n=>pAdd(o.parts,pNorm(n),imgW(o)));else return;   // [v2.8] "Por imagens": linha nova já vem da internet
+ const o=own(),N=splitN(v);if(!N.length)return;if(el.dataset.hab)N.forEach(n=>o.hab.push(Object.assign({n,x:0},imgW(o))));else if(el.dataset.me)N.forEach(n=>pAdd(o.me,pNorm(n),imgW(o)));else if(el.dataset.pa)N.forEach(n=>{const m=pNorm(n);pAdd(o.parts,m,Object.assign(pDef(m),imgW(o)))});/* [v2.10] 📍 e asa do modelo */else return;   // [v2.8] "Por imagens": linha nova já vem da internet
  if(N.length>1)toast(N.length+" linhas acrescentadas");
  save();render();const n=document.querySelector(el.dataset.hab?"[data-hab]":el.dataset.me?"[data-me]":"[data-pa]");if(n)n.focus();
 });
@@ -324,8 +380,8 @@ Object.assign(A,{
  // [v1.2] peças (marcar etapa, remover, adicionar, dissecção completa ♂/♀) e habitus
  pt(el){const[i,k]=el.dataset.i.split("|"),p=own().parts[+i];p[k]=nxt(p[k]);save();render()},   // [v2.1] guarda a data em vez de 1 · [v2.4] 3 estados
  dp(el){const o=own(),i=+el.dataset.i;rm("Peça removida",()=>{o.parts.splice(i,1)})},
- ap(el){const s=own();pAdd(s.parts,el.dataset.i,imgW(s));save();render()},   // [v2.3] entra junto do seu grupo
- apall(el){const s=own(),x=el.dataset.i==="M"?"♀":"♂";S.tpl.parts.forEach(n=>{if(!n.includes(x)&&!s.parts.some(p=>p.n===n))pAdd(s.parts,n,imgW(s))});save();render()},
+ ap(el){const s=own(),n=el.dataset.i;pAdd(s.parts,n,Object.assign(pDef(n),imgW(s)));save();render()},   // [v2.3] entra junto do seu grupo · [v2.10] 📍 e asa
+ apall(el){const s=own(),x=el.dataset.i==="M"?"♀":"♂";S.tpl.parts.forEach(n=>{if(!n.includes(x)&&!s.parts.some(p=>p.n===n))pAdd(s.parts,n,Object.assign(pDef(n),imgW(s)))});save();render()},
  // [v2.3] morfologia externa: marcar etapa, remover, adicionar uma ou todas as estruturas
  mt(el){const[i,k]=el.dataset.i.split("|"),p=own().me[+i];p[k]=nxt(p[k]);save();render()},
  dm(el){const o=own(),i=+el.dataset.i;rm("Estrutura removida",()=>{o.me.splice(i,1)})},

@@ -40,8 +40,8 @@ const sqHor=L=>{const lo=sqLim(),hi=addD(today(),183),m=L.reduce((a,x)=>x.d>a?x.
 function seqItems(){const L=[],td=today();
  // [v2.9] atividade de espécie: a espécie (gênero por extenso) em destaque e a atividade embaixo
  allT().forEach(x=>{const t=x.t;if(t.d&&t.s!==STAT[2])L.push(Object.assign({id:"t"+t.id,d:t.d,t:t.t,w:where(x),fx:!!t.fx,col:t.p?pc(t.p)||"blue":"blue",o:t,k:"d",xi:t.xi,op:()=>editTask(x.o||x.s||x.g,t)},x.s?{sp:spH(x.g,x.s,1),w:esc(t.t)+" · "+esc(x.f.n)}:{}))});
- // [v2.9] os três prazos de cada espécie (habitus, dissecção e lâminas, ilustração e fotos), enquanto falta algo na etapa
- S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)===DAD)return;STG.forEach(k=>{const z=s.pz[k];if(z.d&&stOn(s,k)&&stPend(s,k))L.push({id:"p"+k+s.id,d:z.d,t:stName(s,k),sp:spH(g,s,1),w:esc(stName(s,k))+" · "+esc(f.n),fx:!!z.fx,col:"orange",o:z,k:"d",op:()=>prazoSp(f,g,s)})})})));
+ // [v2.9] os prazos de cada espécie, enquanto falta algo na etapa · [v2.10] um por etapa
+ S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)===DAD)return;pzKeys(s).forEach(k=>{const z=pzG(s,k);if(z.d&&stPend(s,k))L.push({id:"p"+k+s.id,d:z.d,t:stName(s,k),sp:spH(g,s,1),w:esc(stName(s,k))+" · "+esc(f.n),fx:!!z.fx,col:"orange",o:z,k:"d",op:()=>prazoSp(f,g,s)})})})));
  S.ag.forEach(e=>{if(e.d&&!(e.rp&&e.rp.f)&&!e.gk&&e.s!==STAT[2])L.push({id:"a"+e.id,d:e.d,t:e.t,w:"Agenda"+(e.h?" · "+esc(e.h):""),fx:!!e.fx,col:e.col||"blue",o:e,k:"d",xi:e.xi,op:()=>eagO(e,"")})});
  S.emp.forEach(e=>{if(e.st!==EST[2]&&e.dd)L.push({id:"e"+e.id,d:e.dd,t:"Devolver empréstimo — "+empNome(e),w:"Empréstimo"+(e.cur?" · "+esc(e.cur):""),fx:false,col:"yellow",o:e,k:"dd",xi:1,emp:1,op:()=>openEmp(e.id)})});
  S.ms.forEach(m=>{if(m.st<1&&m.pz)L.push({id:"m"+m.id,d:m.pz,t:"Prazo do manuscrito — "+m.t,w:"Manuscrito"+(m.rv?" · "+esc(m.rv):""),fx:!!m.fx,col:"blue",o:m,k:"pz",op:()=>openMs(m.id)})});
@@ -54,7 +54,7 @@ function seqItems(){const L=[],td=today();
  return L.sort(sqCmp)}
 // tarefas sem data da Agenda: colocadas na sequência, ganham uma data (e prazo flexível)
 const seqNd=()=>S.ag.filter(e=>!e.d&&!e.gk&&e.s!==STAT[2]).map(e=>({id:"a"+e.id,d:"",t:e.t,w:"Agenda · tarefa sem data",fx:true,col:e.col||"blue",o:e,k:"d",xi:e.xi,nd:1,op:()=>eagO(e,"")}));
-// [v2.9] tocar num prazo de espécie na sequência: os três prazos dela (data, ✕ e flexível) e "Abrir a espécie"
+// [v2.9] tocar num prazo de espécie na sequência: os prazos dela (data, ✕ e flexível) e "Abrir a espécie"
 function prazoSp(f,g,s){form("Prazos — "+spH(g,s,1),pzF(null,s).concat([{k:"pzn",t:"note",l:"<b>↔ flexível</b>: a data pode mudar quando você reorganizar a sequência. O ✕ apaga o prazo."}]),pzVals(s,{}),
  v=>{pzSave(s,v);done()},null,"",[{l:"Abrir a espécie",f:()=>{closeM();A.og({dataset:{i:f.id+"|"+g.id+"|"+s.id}})}}])}
 // grupo de cada data: atrasadas, esta semana, próxima semana e depois por mês (semana de domingo a sábado, como no calendário)
@@ -98,7 +98,7 @@ function vSeq(){const L=seqItems(),N=seqNd(),np=planList().length;let last="",pr
  if(N.length)h+=`<div class="sqg">Sem data<small>toque em <span class="gi">${MOVE}</span> para dar uma data</small></div><div class="card sqc${mx?" sqmv":""}">`+N.map(x=>sqRow(x)).join("")+`</div>`;
  return h+(mx?"":`<p class="note">Toque numa tarefa para abrir. O prazo flexível também se marca na janela da atividade, nos prazos da espécie, na matriz, no manuscrito e na atividade da agenda. As tarefas que se repetem <span class="rep">↻</span> aparecem até a última tarefa da sequência (no máximo 6 meses) e ficam trancadas; o ✕ exclui só aquela data. Eventos trazidos do Google ficam só na Agenda.</p>`)}
 // a aba: subabas Sequência e Bancada (a fila de bancada)
-function vTar(){const k=V.tq==="b"?"b":"s",n=seqItems().length,nb=FQ.reduce((a,[q])=>a+filaN(q,""),0);
+function vTar(){const k=V.tq==="b"?"b":"s",n=seqItems().length,nb=fqList().reduce((a,[q])=>a+filaN(q,""),0);
  return`<div class="seg sub"><button class="${k==="s"?"on":""}" data-a="tqs" data-i="s">Sequência (${n})</button><button class="${k==="b"?"on":""}" data-a="tqs" data-i="b">Bancada (${nb})</button></div>`+(k==="b"?vFila():vSeq())}
 
 // ===== MUDAR A ORDEM =====
@@ -166,7 +166,7 @@ function sqStep(id,dr){const L=seqItems(),x=L.find(y=>y.id===id);if(!x)return;co
 function planMiss(s){const M=[];if(!s.tp||s.tp===TPO[0][0])M.push("tipo de estudo");
  if(secShown(s,"hb")&&!s.hab.length)M.push("imagens de habitus");if(secShown(s,"dp")&&!s.parts.length)M.push("peças");
  if(secShown(s,"me")&&!s.me.length)M.push(s.tp===IMG?"estruturas nas imagens":"morfologia externa");
- const Z=STG.filter(k=>stOn(s,k)&&stPend(s,k)&&!s.pz[k].d).map(k=>stShort(s,k));if(Z.length)M.push("prazo: "+Z.join(", "));return M}
+ const Z=pzKeys(s).filter(k=>stPend(s,k)&&!pzG(s,k).d).map(k=>stShort(s,k));/* [v2.10] um prazo por etapa */if(Z.length)M.push("prazo: "+Z.join(", "));return M}
 function planList(){const R=[];S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{if(spStt(g,s)!==GST[2])return;const p=spPri(g,s);if(p===PRIO[4])return;const M=planMiss(s);if(M.length)R.push({f,g,s,p,M})})));
  return R.sort((a,b)=>pIdx(a.p)-pIdx(b.p)||nz(fullSp(a.g,a.s)).localeCompare(nz(fullSp(b.g,b.s))))}
 function vPlan(){const R=planList();

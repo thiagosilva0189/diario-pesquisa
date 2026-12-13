@@ -21,10 +21,42 @@ const DAD="Apenas dados";
 const PRIO=["Muito alta","Alta","Média","Baixa","Muito baixa"],PMED="Média";
 // [v1.0] categorias de atividades · [v1.3?] Coleta e Montagem de espécimes (atividades sem família) · [v2.3] Morfologia externa
 const CATS=["Revisão bibliográfica","Material / empréstimos","Coleta","Triagem e identificação","Montagem de espécimes","Morfologia externa","Dissecção","Genitália / preparação","Fotografia / montagem","Ilustração","Morfometria","Matriz de caracteres","Molecular","Análise filogenética","Descrição / redescrição","Mapas e distribuição","Escrita","Revisão e submissão","Outra"];
-// [v1.2] etapas de cada peça dissecada e categorias que só valem para um nível
-const STEPS = [["d","D","Dissecada"],["l","L","Lâmina montada"],["i","I","Ilustrada"],["f","F","Fotografada"]];
+// [v1.2] categorias que só valem para um nível
+// [v2.10] as etapas de cada peça dissecada (antes fixas: D L I F) agora são escolhidas em Configurações › Etapas da
+//         dissecção (STGD, logo abaixo)
 const ONLY_S = ["Dissecção","Genitália / preparação","Fotografia / montagem"];   // só espécie
 const ONLY_G = ["Matriz de caracteres","Análise filogenética"];                 // só gênero
+// [v2.10] ETAPAS DA DISSECÇÃO, configuráveis (Configurações › Etapas da dissecção). Cada etapa ligada vira uma coluna
+//         na tabela de peças, um prazo na espécie e uma fila na Bancada. S.stg guarda a lista na ordem escolhida.
+// k = campo guardado em cada peça · s = sigla da coluna · n = nome · v = como fica a peça ("dissecada") ·
+// q = nome da fila da Bancada · pl = nome no cartão Produção
+// sc = peças em que a etapa vale: a todas · pe só as marcadas com 📍 (posição específica) · pt 📍 nas espécies com
+//      lâminas permanentes e todas nas só temporárias · wg só peças de asa
+// tl = tipo de lâmina da espécie: "" as duas · p só espécies com lâminas permanentes · t só as de lâminas temporárias
+// lam = etapa de lâmina (a peça de asa usa a Montagem das asas no lugar dela, quando essa etapa está ligada)
+// rg = registro (ilustração, foto): também vale na imagem obtida 🌐, e um registro não espera pelo outro
+// jp = o prazo vai junto com o da etapa anterior · u = etapa criada por você · on = ligada
+const STGD=[
+ {k:"d",s:"D",n:"Dissecção",v:"dissecada",q:"Dissecar",pl:"Peças dissecadas",sc:"a"},
+ {k:"l",s:"L",n:"Lâmina",v:"lâmina montada",q:"Lâmina",pl:"Peças em lâmina",sc:"a",lam:1},
+ {k:"lt",s:"LT",n:"Lâmina temporária",v:"em lâmina temporária",q:"Lâm. temporária",pl:"Em lâmina temporária",sc:"pt",lam:1},
+ {k:"ps",s:"P",n:"Registro na posição específica",v:"registrada na posição específica",q:"Posição específica",pl:"Registradas na posição específica",sc:"pe"},
+ {k:"np",s:"N",n:"Nova posição",v:"na nova posição",q:"Nova posição",pl:"Na nova posição",sc:"pe",tl:"t"},
+ {k:"lp",s:"LP",n:"Lâmina permanente",v:"em lâmina permanente",q:"Lâm. permanente",pl:"Em lâmina permanente",sc:"a",tl:"p",lam:1},
+ {k:"as",s:"A",n:"Montagem das asas",v:"asa montada",q:"Asas",pl:"Asas montadas",sc:"wg"},
+ {k:"r",s:"R",n:"Registro",v:"registrada",q:"Registro",pl:"Peças registradas",sc:"a",rg:1},
+ {k:"i",s:"I",n:"Ilustração",v:"ilustrada",q:"Ilustrar",pl:"Peças ilustradas",sc:"a",rg:1},
+ {k:"f",s:"F",n:"Fotografia",v:"fotografada",q:"Fotografar",pl:"Peças fotografadas",sc:"a",rg:1}];
+// modos prontos: Enxuto (o de antes: D L I F, com o prazo da lâmina junto com o da dissecção e o da foto junto com o
+// da ilustração) e Completo (lâminas temporárias e permanentes, posição específica, nova posição, asas e registro)
+const STPRE={e:["d","l","i","f"],c:["d","lt","ps","np","lp","as","r"]},STJP={e:{l:1,f:1},c:{}};
+const STRES=["n","w","t","src","pe","wg","h","me","e","mi","mf","x"];   // campos da peça e filas que uma etapa nova não pode usar como código
+function stgPreset(m){const on=STPRE[m],cus=(S.stg||[]).filter(x=>x.u);
+ return on.map(k=>Object.assign({},STGD.find(x=>x.k===k),{on:1,jp:STJP[m][k]?1:0})).concat(STGD.filter(x=>!on.includes(x.k)).map(x=>Object.assign({},x,{on:0,jp:0})),cus.map(x=>Object.assign({},x,{on:0})))}
+const stgOn=()=>S.stg.filter(x=>x.on);
+const stT=x=>[x.k,x.s,x.n,x.v];   // no formato das outras tabelas: [campo, sigla, nome, palavra]
+const WEB=["f","r"];               // numa imagem obtida 🌐, a etapa que é a própria obtenção da imagem
+const stgMode=()=>{const L=stgOn().map(x=>x.k+(x.jp?"+":"")).join(",");return["e","c"].find(m=>STPRE[m].map(k=>k+(STJP[m][k]?"+":"")).join(",")===L)||"m"};
 // [v2.3] MORFOLOGIA EXTERNA: estudo sem dissecção. Etapas de cada estrutura externa:
 const STEPS_ME=[["e","E","Examinada"],["i","I","Ilustrada"],["f","F","Fotografada"]];
 // [v2.3] tipo de estudo da espécie (e padrão do gênero): [valor guardado, texto no formulário]
@@ -46,7 +78,8 @@ const tpChip=v=>v===ME?ME:v===IMG?"Estudo por imagens":v==="Completa"||v==="Parc
 //        trabalhados (a) ou por um nº fixo de dias por semana (f, rtd dias) · fol = folgas da escala junto dos prazos ·
 //        fig = figura do app (grupo de estudo) · ui = interface compacta (c) · gvw = aba Grupos mostra todos (t) ou só os em estudo (e)
 // [v2.8] regw = buscas de imagens (internet) no calendário
-const DCFG={sty:1,sdi:1,shb:1,sdp:1,sme:1,smo:1,sta:1,snt:1,sug:1,na:1,grpv:"lista",hoje:1,prod:1,xi:30,fer:1,reg:1,rem:"900",sat:1,snv:1,slo:1,nvt:1,fila:1,rit:1,tlcd:1,fqd:"p",rtm:"a",rtd:3,fol:0,fig:"col",ui:"",gvw:"t",regw:1};
+// [v2.10] lmat = decidir pelo material se a espécie tem lâminas permanentes (só empréstimo → só temporárias)
+const DCFG={lmat:1,sty:1,sdi:1,shb:1,sdp:1,sme:1,smo:1,sta:1,snt:1,sug:1,na:1,grpv:"lista",hoje:1,prod:1,xi:30,fer:1,reg:1,rem:"900",sat:1,snv:1,slo:1,nvt:1,fila:1,rit:1,tlcd:1,fqd:"p",rtm:"a",rtd:3,fol:0,fig:"col",ui:"",gvw:"t",regw:1};
 // [v1.2] níveis dos modelos · [v1.3] "Família / geral" e "Todos os níveis"
 const LV = {g:"Só gênero", s:"Só espécie", gs:"Gênero e espécie", f:"Família / geral", gsf:"Todos os níveis"};
 // [v1.5] cores por situação e por prioridade
@@ -92,6 +125,7 @@ const GRIP='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r
 const defTpl = () => ({
   parts: ["Antena","Labro","Mandíbulas","Maxilas","Lábio","Perna protorácica","Perna mesotorácica","Perna metatorácica","Asa metatorácica","Metendosternito","Terminália ♂ › T8","Terminália ♂ › S8","Terminália ♂ › Cápsula genital (T9, S9 e T10)","Edeago ♂ (tegmen e lobo médio)","Terminália ♀ › T8","Terminália ♀ › S8","Ovipositor ♀","Espermateca ♀"],
   hab: ["Dorsal","Lateral","Frontal","Ventral"],
+  pe: [],   // [v2.10] peças que já entram marcadas com 📍 (registro em posição específica)
   me: ["Cabeça","Antenas","Olhos","Peças bucais (vista externa)","Pronoto","Prosterno e processo prosternal","Escutelo","Élitros","Mesoventrito","Metaventrito","Pernas","Abdômen (ventritos)"],
   // [v2.4] marcadores moleculares mais usados em filogenias de besouros (mitocondriais, nucleares e genômicos)
   mk: ["COI","COII","16S rRNA","12S rRNA","cytb","18S rRNA","28S rRNA","CAD","wingless (wg)","EF-1α","ArgK","PEPCK","H3","Mitogenoma","Genoma","Transcriptoma","UCEs"],
@@ -149,8 +183,8 @@ const nxt=v=>!v?today():isNA(v)?0:(S.cfg.na?"na":0);
 // [v2.8] w = imagem obtida da internet (caixinha azul com globo)
 const tcB=(a,i,k,v,lab,w)=>`<button class="tc${w?" web":""}${isNA(v)?" na":isD(v)?" on":""}" data-a="${a}" data-i="${i}|${k}" title="${esc(lab)}${isNA(v)?": não será realizada":isD(v)?(w?": obtida":": feita")+(isDate(v)?" em "+fmt(v):""):""}" aria-label="${esc(lab)}"></button>`;
 // [v2.4] conta [feitas, que valem]: as "não será realizada" saem da conta
-// [v2.8] peça com imagem da internet (w): D e L não se aplicam
-function cntDN(L,ST){let d=0,n=0;L.forEach(p=>ST.forEach(x=>{if(p.w&&(x[0]==="d"||x[0]==="l"))return;const v=p[x[0]];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]}
+// [v2.8] peça com imagem da internet (w): D e L não se aplicam · [v2.10] nenhuma etapa da dissecção que não seja registro
+function cntDN(L,ST){let d=0,n=0;L.forEach(p=>ST.forEach(x=>{if(p.w&&S.stg.some(y=>y.k===x[0]&&!y.rg))return;const v=p[x[0]];if(!isNA(v)){n++;if(isD(v))d++}}));return[d,n]}
 // [v2.4] distribuição: áreas separadas por ";" ou por linha (ex.: Brasil: SP, RJ; Argentina: Misiones)
 const areas=t=>String(t||"").split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
 function uniqA(L){const r=[],k=new Set();L.forEach(x=>{const z=nz(x);if(!k.has(z)){k.add(z);r.push(x)}});return r}
@@ -175,6 +209,7 @@ if(!S||!Array.isArray(S.f))S=seed();
 function fix(){ // completa dados antigos com os campos novos
  // tpl [v1.2] · ge [v1.3] · cd [v1.4] · ag [v1.8] · sc = escala [v1.9] · nts das gerais [v2.1]
  S.tpl=S.tpl||defTpl();S.tpl.me=S.tpl.me||defTpl().me;   // [v2.3] estruturas de morfologia externa
+ S.tpl.pe=S.tpl.pe||[];   // [v2.10] peças do modelo que já vêm com 📍
  S.gg=Object.assign({push:1,src:[],cal:"",cals:[],col:"blue",ini:0},S.gg||{});   // [v2.3] opções do Google Agenda (iguais nos dois aparelhos)
  S.cfg=Object.assign({},DCFG,S.cfg||{});S.tpl.mk=S.tpl.mk||defTpl().mk;   // [v2.4] configurações e marcadores moleculares
  S.ge=S.ge||{tasks:[]};S.ge.tasks=S.ge.tasks||[];S.ge.nts=S.ge.nts||[];S.cd=S.cd||[];S.ag=S.ag||[];S.sc=S.sc||{on:0,pat:"",ref:"",pos:1};   // [v2.7] instalação nova começa sem escala
@@ -194,7 +229,7 @@ function fix(){ // completa dados antigos com os campos novos
   if(i>=0){P.splice(i,1,...TM.filter(n=>!P.includes(n)));const j=P.findIndex(n=>n.includes("♀"));P.splice(j<0?P.length:j,0,...TF.filter(n=>!P.includes(n)))}
   if(!S.tpl.tk.some(k=>k.c===ME))S.tpl.tk.push(defTpl().tk.find(k=>k.c===ME));
   S.f.forEach(f=>(f.g||[]).forEach(g=>(g.spp||[]).forEach(s=>{if(SPUN.test((s.n||"").trim()))s.un=1;
-   const L=s.parts||[],k=L.findIndex(x=>x.n===OLD);if(k<0||STEPS.some(x=>L[k][x[0]]))return;   // só troca a peça antiga se nada foi marcado nela
+   const L=s.parts||[],k=L.findIndex(x=>x.n===OLD);if(k<0||["d","l","i","f"].some(x=>L[k][x]))return;   // só troca a peça antiga se nada foi marcado nela
    const m=L.some(x=>x.n.includes("♂")),fe=L.some(x=>x.n.includes("♀"));if(!m&&!fe)return;
    L.splice(k,1,...(m?TM:[]).filter(n=>!L.some(x=>x.n===n)).map(n=>({n})));
    if(fe){const j=L.findIndex(x=>x.n.includes("♀")&&!x.n.startsWith("Terminália"));L.splice(j<0?L.length:j,0,...TF.filter(n=>!L.some(x=>x.n===n)).map(n=>({n})))}})));
@@ -233,6 +268,19 @@ function fix(){ // completa dados antigos com os campos novos
   if(S.v<8&&s.d){const k=s.tp===ME||s.tp===IMG||(s.hid&&s.hid.dp)?"i":"d";if(!z[k].d)Object.assign(z[k],{d:s.d,fx:s.dfx?1:0},s.sqo?{sqo:s.sqo}:{})}
   if(S.v<8){delete s.d;delete s.dfx;delete s.sqo}})));
  if(S.v<8)S.v=8;
+ // [v2.10] ETAPAS DA DISSECÇÃO: quem já usava o app começa no modo Enxuto (D L I F, como antes). As etapas prontas
+ //         pegam sempre a definição atual (STGD); o que você muda nelas (ligada, nome, sigla, prazo junto) fica guardado
+ if(!Array.isArray(S.stg))S.stg=stgPreset("e");
+ S.stg=S.stg.filter(x=>x&&x.k).map(x=>{const b=STGD.find(y=>y.k===x.k);return b?Object.assign({},b,{on:x.on?1:0,jp:x.jp?1:0,n:x.n||b.n,s:x.s||b.s}):Object.assign({sc:"a",tl:"",v:"feita",q:x.n,pl:"Peças: "+x.n},x,{u:1,on:x.on?1:0,jp:x.jp?1:0})});
+ STGD.forEach(b=>{if(!S.stg.some(x=>x.k===b.k))S.stg.push(Object.assign({},b,{on:0,jp:0}))});
+ // migração 9: o prazo da morfologia externa ganha a sua chave (me); antes dividia a chave "i" com a ilustração das
+ //        lâminas. Peças cujo nome começa por "Asa" passam a ser peças de asa (Montagem das asas)
+ S.f.forEach(f=>f.g.forEach(g=>g.spp.forEach(s=>{const z=s.pz;if(!z.me)z.me={d:"",fx:0};
+  if(S.v<9){const ext=s.tp===ME||s.tp===IMG,P=s.parts.length>0||!ext,M=ext||s.me.length>0;
+   if(z.i&&z.i.d&&M&&!z.me.d){Object.assign(z.me,{d:z.i.d,fx:z.i.fx||0});if(!P)z.i={d:"",fx:0}}
+   s.parts.forEach(p=>{if(/^asas?\b/i.test(p.n))p.wg=1})}
+  if(s.lm===undefined)s.lm=""})));
+ if(S.v<9)S.v=9;
  // [v2.9.1] ORDEM DAS ESPÉCIES do gênero (so): k = critério ("" = manual), tp = espécie-tipo primeiro, un = sem nome no fim;
  //          a ordem automática é refeita a cada mudança (spSort fica no menu.js, junto da tela Organizar)
  S.f.forEach(f=>f.g.forEach(g=>{g.so=g.so||{k:""};if(g.so.k&&typeof spSort==="function")spSort(g)}));
@@ -284,7 +332,7 @@ function copyText(s,msg){const ok=()=>toast(msg||"Copiado"),fb=()=>{const t=docu
 function units(o){let d=0,n=o.tasks.length;d+=o.tasks.filter(t=>t.s===STAT[2]).length;
  const add=([a,b])=>{d+=a;n+=b};   // [v2.4] etapas "não será realizada" não contam
  // [v2.7] seções escondidas na espécie (ou desligadas nas Configurações) não contam
- if(o.parts){if(secOn(o,"dp"))add(cntDN(o.parts,STEPS));if(secOn(o,"hb"))add(cntDN(o.hab,[["x"]]))}
+ if(o.parts){if(secOn(o,"dp"))add(cntP(o));/* [v2.10] etapas escolhidas, só onde valem */if(secOn(o,"hb"))add(cntDN(o.hab,[["x"]]))}
  if(o.me&&secOn(o,"me"))add(cntDN(o.me,STEPS_ME));   // [v2.3] estruturas da morfologia externa
  if(o.mol&&secOn(o,"mo")&&(o.mol.ms.length||o.mol.a||o.mol.e)){add(cntDN([o.mol],MOLA));o.mol.ms.forEach(m=>add(cntDN([m],m.g?[["l"]]:MOLST)))}   // [v2.4] dados moleculares (só quando começaram a ser usados)
  if(o.parts&&typeof mxUnit==="function")add(mxUnit(o));   // [v2.8] cada matriz em que a espécie é terminal vale 1 atividade
